@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="apple-touch-icon" href="../../shared/img/icon/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="32x32" href="../../shared/img/icon/icon-32.png">
+<meta name="apple-mobile-web-app-title" content="สนามเด็กเรียน">
+<link rel="manifest" href="../../manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#FBF7EC">
+<title>โจทย์ปัญหารูปสี่เหลี่ยมมุมฉาก</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;500;600&family=Mitr:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="../../shared/core.css">
+<link rel="stylesheet" href="ch8.css">
+<link rel="stylesheet" href="ch9.css">
+</head>
+<body>
+<div class="app" id="app"></div>
+
+<script src="../../shared/core.js"></script>
+<script src="ch8.js"></script>
+<script src="ch9.js"></script>
+<script>
+(() => {
+const { ri, pick, shuffle } = L;
+const { NAME, num, rect, ell, ODD, figure, STEPS, board, perim, numOpts, sizes, word, txt } = Q9;
+
+const PEOPLE = ['ขุน', 'ใบบัว', 'ต้นกล้า', 'แก้วตา'];
+const who = () => shuffle(PEOPLE);
+const M = 'เมตร', CM = 'เซนติเมตร', M2 = 'ตารางเมตร', CM2 = 'ตารางเซนติเมตร', BAHT = 'บาท';
+const kinds3 = k => ['sq', 're', 'no'].map(x => ({ html: txt(NAME[x]), ok: x === k }));
+const T1 = '9.1 ชนิดและสมบัติ', T2 = '9.2 การสร้าง', T3 = '9.3 ความยาวรอบรูป', T4 = '9.4 พื้นที่';
+
+/* ---------- 9.1 ชนิดและสมบัติ ---------- */
+function q91a() {
+  const [x] = who(), sq = Math.random() < .5, [w, l] = sizes(40, 90, 95, 180);
+  return {
+    ask: word(T1, `${x}วัดฝากล่องกระโดด ได้มุมฉากทั้ง 4 มุม ${sq ? `และทุกด้านยาว ${l} เซนติเมตร` : `ด้านที่อยู่ติดกันยาว ${w} เซนติเมตร และ ${l} เซนติเมตร`} ฝากล่องเป็นรูปชนิดใด`),
+    pic: '', opts: kinds3(sq ? 'sq' : 're'),
+    explain: `มุมเป็นมุมฉากครบ และ${sq ? 'ด้านเท่ากันทุกด้าน จึงเป็น' + NAME.sq : 'ด้านที่อยู่ติดกันยาวไม่เท่ากัน จึงเป็น' + NAME.re}`,
+    review: `มุมฉาก 4 มุม ${sq ? 'ด้านเท่ากันหมด' : 'ด้านติดกันไม่เท่ากัน'} → ${NAME[sq ? 'sq' : 're']}`
+  };
+}
+function q91b() {
+  const [x] = who(), [w, l] = sizes(3, 9, 6, 15), askW = Math.random() < .5, r = askW ? w : l;
+  return {
+    ask: word(T1, `ลานสเก็ตของ${x}เป็น${NAME.re} ABCD ด้าน AB ยาว ${l} เมตร ด้าน BC ยาว ${w} เมตร ด้าน ${askW ? 'AD' : 'DC'} ยาวเท่าไร`),
+    pic: rect(7, 4, { names: 'ABCD', right: true, fill: 'blue', hot: [askW ? 3 : 2] }),
+    opts: numOpts(r, [askW ? l : w, w + l, l - w], M),
+    explain: `ด้าน ${askW ? 'AD อยู่ตรงข้ามกับ BC' : 'DC อยู่ตรงข้ามกับ AB'} จึงยาวเท่ากัน คือ ${r} เมตร`,
+    review: `${askW ? 'AD = BC' : 'DC = AB'} = ${r} เมตร`
+  };
+}
+function q91c() {
+  const [x] = who(), small = { cls: 'sm' }, id = pick(Object.keys(ODD)), list = [figure('no', { ...small, odd: id }), figure('sq', small), figure('re', small), figure('re', { ...small, rot: 0 })];
+  return {
+    ask: word(T1, `${x}มีแผ่นไม้ 4 แผ่น แผ่นใด<b>ไม่ใช่</b>รูปสี่เหลี่ยมมุมฉาก`),
+    pic: '', opts: shuffle(list.map(f => ({ html: f.pic, ok: f.kind === 'no' }))),
+    explain: `แผ่นนั้น${ODD[id].why} ส่วนอีก 3 แผ่นมีมุมฉากครบ 4 มุม`, review: `ไม่ใช่รูปสี่เหลี่ยมมุมฉาก เพราะ${ODD[id].why}`
+  };
+}
+function q91d() {
+  const [x] = who(), sq = Math.random() < .5, [w, l] = sizes(20, 50, 55, 90), list = sq ? [l, l, l, l] : [w, l, w, l];
+  return {
+    ask: word(T1, `${x}มีไม้ 4 ท่อน ยาว ${list.join(', ')} เซนติเมตร นำมาต่อเป็นกรอบ ให้มุมทุกมุมเป็นมุมฉาก จะได้รูปชนิดใด`),
+    pic: '', opts: kinds3(sq ? 'sq' : 're'),
+    explain: sq ? 'ไม้ยาวเท่ากันทั้ง 4 ท่อน และมุมเป็นมุมฉาก จึงเป็นรูปสี่เหลี่ยมจัตุรัส' : 'ไม้ยาวเท่ากันเป็น 2 คู่ และมุมเป็นมุมฉาก จึงเป็นรูปสี่เหลี่ยมผืนผ้า',
+    review: `ไม้ ${list.join(', ')} → ${NAME[sq ? 'sq' : 're']}`
+  };
+}
+
+/* ---------- 9.2 การสร้าง ---------- */
+function q92a() {
+  const [x] = who(), [h, b] = sizes(2, 4, 4, 5), n = ['P', 'Q', 'R', 'S'], cand = shuffle([[1, h, 1], [2, h], [1, h - 1], [1 + b, h]]), right = n[cand.findIndex(c => c[2])];
+  return {
+    ask: word(T2, `${x}วาดแบบกล่องกระโดดเป็น${NAME.re} ABCD ให้ AB ยาว ${b} ช่อง และ AD ยาว ${h} ช่อง จุด D ต้องอยู่ที่จุดใด`),
+    pic: board(b + 2, h + 1, {
+      segs: [[[1, 0], [1 + b, 0]]],
+      pts: [{ p: [1, 0], n: 'A', dir: [-1, 0] }, { p: [1 + b, 0], n: 'B', dir: [1, 0] }, ...cand.map((c, i) => ({ p: [c[0], c[1]], n: n[i], cls: 'hot', dir: c[0] === 1 ? [-1, 0] : c[0] === 1 + b ? [1, 0] : [0, 1] }))]
+    }),
+    opts: n.map(s => ({ html: `<span class="big-word">${s}</span>`, ok: s === right })),
+    explain: `จุด D อยู่ตรงขึ้นไปจาก A ให้เป็นมุมฉาก และห่างจาก A ${h} ช่อง คือจุด ${right}`, review: `จุด D อยู่ตรงขึ้นไปจาก A ${h} ช่อง → จุด ${right}`
+  };
+}
+function q92b() {
+  const [x] = who(), [h, w] = sizes(2, 6, 7, 12), S = STEPS(w, h), k = ri(1, 3);
+  return {
+    ask: word(T2, `${x}กำลังสร้าง${NAME.re} ABCD เพิ่งทำขั้นนี้เสร็จ: ${S[k - 1]} <b>ขั้นต่อไป</b>คือข้อใด`),
+    pic: '', opts: shuffle(S.map((s, i) => ({ s, ok: i === k })).filter((_, i) => i !== k - 1).map(o => ({ html: `<span class="txt step">${o.s}</span>`, ok: o.ok }))),
+    explain: S.map((s, i) => `${i + 1}. ${s}`).join(' · '), review: `ขั้นที่ ${k + 1}: ${S[k]}`
+  };
+}
+function q92c() {
+  const [x] = who(), a = ri(4, 12), side = pick(['AD', 'BC', 'DC']);
+  return {
+    ask: word(T2, `${x}จะวาด${NAME.sq} ABCD สำหรับทำป้ายลานสเก็ต ลาก AB ยาว ${a} เซนติเมตรแล้ว ต้องลาก ${side} ยาวเท่าไร`),
+    pic: '', opts: numOpts(a, [2 * a, 4 * a, a - 1], CM),
+    explain: `จัตุรัสมีด้านยาวเท่ากันทุกด้าน ${side} จึงยาว ${a} เซนติเมตร`, review: `${side} = AB = ${a} เซนติเมตร`
+  };
+}
+
+/* ---------- 9.3 ความยาวรอบรูป ---------- */
+const flat = (w, l, s, o = {}) => rect(Math.min(l, w * 3), w, { sides: [`${l} ${s}`, `${w} ${s}`], fill: 'blue', ...o });
+function q93a() {
+  const [x] = who(), [w, l] = sizes(5, 20, 12, 35), p = perim(w, l);
+  return {
+    ask: word(T3, `${x}จะล้อมรั้วรอบลานสเก็ต${NAME.re} กว้าง ${w} เมตร ยาว ${l} เมตร ต้องใช้รั้วยาวเท่าไร`),
+    pic: flat(w, l, 'ม.'), opts: numOpts(p, [w + l, 2 * l + w, w * l], M),
+    explain: `รั้วอยู่รอบลาน จึงหาความยาวรอบรูป 2 × (${w} + ${l}) = ${p} เมตร`, review: `2 × (${w} + ${l}) = ${p} เมตร`
+  };
+}
+function q93b() {
+  const [x] = who(), a = ri(12, 45), p = 4 * a;
+  return {
+    ask: word(T3, `${x}ติดริบบิ้นรอบป้าย${NAME.sq} ด้านยาว ${a} เซนติเมตร 1 รอบพอดี ต้องใช้ริบบิ้นยาวเท่าไร`),
+    pic: '', opts: numOpts(p, [2 * a, 3 * a, a + 4], CM),
+    explain: `4 ด้านเท่ากัน 4 × ${a} = ${p} เซนติเมตร`, review: `4 × ${a} = ${p} เซนติเมตร`
+  };
+}
+function q93c() {
+  const [x] = who(), [w, l] = sizes(10, 30, 20, 50), n = ri(2, 5), p = perim(w, l), r = n * p;
+  return {
+    ask: word(T3, `${x}ไถสเก็ตรอบสนาม${NAME.re} กว้าง ${w} เมตร ยาว ${l} เมตร จำนวน ${n} รอบ ได้ระยะทางทั้งหมดเท่าไร`),
+    pic: flat(w, l, 'ม.'), opts: numOpts(r, [p, n * (w + l), r + p], M),
+    explain: `1 รอบ คือ 2 × (${w} + ${l}) = ${p} เมตร, ${n} รอบ คือ ${n} × ${p} = ${num(r)} เมตร`, review: `${n} × ${p} = ${num(r)} เมตร`
+  };
+}
+function q93d() {
+  const [x] = who(), a = ri(4, 25), p = 4 * a;
+  return {
+    ask: word(T3, `${x}มีเชือกยาว ${p} เมตร นำมาล้อมเป็น${NAME.sq}ได้พอดี แต่ละด้านยาวเท่าไร`),
+    pic: '', opts: numOpts(a, [p / 2, p - 4, a + 2], M),
+    explain: `แบ่งเชือกเป็น 4 ด้านเท่ากัน ${p} ÷ 4 = ${a} เมตร`, review: `${p} ÷ 4 = ${a} เมตร`
+  };
+}
+function q93e() {
+  const [w, l] = sizes(4, 15, 10, 25), p = perim(w, l);
+  return {
+    ask: word(T3, `สวนหน้าลานสเก็ตเป็น${NAME.re} ใช้รั้วล้อมรอบยาว ${p} เมตร สวนนี้ยาว ${l} เมตร กว้างเท่าไร`),
+    pic: rect(6, 4, { sides: [`${l} ม.`, '?'], hot: [1], fill: 'blue' }), opts: numOpts(w, [p - l, p / 2, p - 2 * l], M),
+    explain: `กว้าง + ยาว = ${p} ÷ 2 = ${p / 2} ด้านกว้าง ${p / 2} − ${l} = ${w} เมตร`, review: `${p} ÷ 2 − ${l} = ${w} เมตร`
+  };
+}
+function q93f() {
+  const [x] = who(), [w, l] = sizes(4, 12, 8, 20), c = pick([20, 30, 50, 100]), p = perim(w, l), r = p * c;
+  return {
+    ask: word(T3, `${x}ซื้อเชือกกั้นรอบลาน${NAME.re} กว้าง ${w} เมตร ยาว ${l} เมตร เชือกราคาเมตรละ ${c} บาท ต้องจ่ายเงินเท่าไร`),
+    pic: flat(w, l, 'ม.'), opts: numOpts(r, [(w + l) * c, w * l * c, r + c], BAHT),
+    explain: `ใช้เชือก 2 × (${w} + ${l}) = ${p} เมตร จ่าย ${p} × ${c} = ${num(r)} บาท`, review: `${p} × ${c} = ${num(r)} บาท`
+  };
+}
+
+/* ---------- 9.4 พื้นที่ ---------- */
+function q94a() {
+  const [x] = who(), [w, l] = sizes(4, 12, 9, 25), r = w * l;
+  return {
+    ask: word(T4, `${x}จะทาสีพื้นลานสเก็ต${NAME.re} กว้าง ${w} เมตร ยาว ${l} เมตร ให้เต็ม ต้องทาสีพื้นที่เท่าไร`),
+    pic: flat(w, l, 'ม.'), opts: numOpts(r, [perim(w, l), w + l, r + w], M2),
+    explain: `ทาให้เต็มข้างใน จึงหาพื้นที่ ${w} × ${l} = ${r} ตารางเมตร`, review: `${w} × ${l} = ${r} ตารางเมตร`
+  };
+}
+function q94b() {
+  const [x] = who(), a = ri(6, 20), r = a * a;
+  return {
+    ask: word(T4, `${x}ตัดสติกเกอร์ติดบอร์ดเป็น${NAME.sq} ด้านยาว ${a} เซนติเมตร สติกเกอร์มีพื้นที่เท่าไร`),
+    pic: '', opts: numOpts(r, [4 * a, 2 * a, r + a], CM2),
+    explain: `ด้าน × ด้าน = ${a} × ${a} = ${r} ตารางเซนติเมตร`, review: `${a} × ${a} = ${r} ตารางเซนติเมตร`
+  };
+}
+function q94c() {
+  const [w, l] = sizes(3, 8, 5, 12), c = pick([50, 80, 100, 200]), s = w * l, r = s * c;
+  return {
+    ask: word(T4, `ปูแผ่นยางบนพื้น${NAME.re} กว้าง ${w} เมตร ยาว ${l} เมตร แผ่นยางราคาตารางเมตรละ ${c} บาท ต้องจ่ายเงินเท่าไร`),
+    pic: flat(w, l, 'ม.'), opts: numOpts(r, [perim(w, l) * c, (w + l) * c, r + c], BAHT),
+    explain: `พื้นที่ ${w} × ${l} = ${s} ตารางเมตร จ่าย ${s} × ${c} = ${num(r)} บาท`, review: `${s} × ${c} = ${num(r)} บาท`
+  };
+}
+function q94d() {
+  const [w, l] = sizes(4, 9, 6, 20), r = w * l;
+  return {
+    ask: word(T4, `ลานซ้อม${NAME.re}มีพื้นที่ ${r} ตารางเมตร กว้าง ${w} เมตร ลานซ้อมนี้ยาวเท่าไร`),
+    pic: rect(6, 4, { sides: ['?', `${w} ม.`], hot: [0], fill: 'blue' }), opts: numOpts(l, [r - w, l + 1, l - 1], M),
+    explain: `${r} ÷ ${w} = ${l} เมตร`, review: `${r} ÷ ${w} = ${l} เมตร`
+  };
+}
+function q94e() {
+  const [x, y] = who();
+  let a, w, l; do { a = ri(4, 9); [w, l] = sizes(2, 7, 6, 14); } while (a * a === w * l || Math.abs(a * a - w * l) === Math.abs(4 * a - perim(w, l)));
+  const p = a * a, r = w * l, d = Math.abs(p - r), near = Math.abs(4 * a - perim(w, l)) || d + 2, [big, less] = p > r ? [x, y] : [y, x];
+  return {
+    ask: word(T4, `ลานของ${x}เป็น${NAME.sq} ด้านยาว ${a} เมตร ลานของ${y}เป็น${NAME.re} กว้าง ${w} เมตร ยาว ${l} เมตร ลานของใครมีพื้นที่มากกว่า และมากกว่าเท่าไร`),
+    pic: '', opts: shuffle([[big, d, 1], [less, d], [big, near], [less, near]].map(([n, v, ok]) => ({ html: txt(`ลานของ${n} มากกว่า ${v} ตารางเมตร`), ok: !!ok }))),
+    explain: `ของ${x} ${a} × ${a} = ${p} ของ${y} ${w} × ${l} = ${r} ต่างกัน ${Math.max(p, r)} − ${Math.min(p, r)} = ${d} ตารางเมตร`,
+    review: `${p} กับ ${r} → ลานของ${big}มากกว่า ${d} ตารางเมตร`
+  };
+}
+function q94f() {
+  const W = ri(7, 12), H = ri(5, 9), a = ri(3, W - 3), b = ri(2, H - 2), p = a * H, q = (W - a) * b, r = p + q;
+  return {
+    ask: word(T4, 'ลานสเก็ตเป็นรูปตัว L ดังรูป มุมทุกมุมเป็นมุมฉาก ลานนี้มีพื้นที่เท่าไร'),
+    pic: ell(W, H, a, b, { sides: [`${W} ม.`, `${b} ม.`, null, null, `${a} ม.`, `${H} ม.`] }),
+    opts: numOpts(r, [W * H, p + W * b, p, r + 2], M2),
+    explain: `แบ่งเป็น 2 รูป: ${a} × ${H} = ${p} และ (${W} − ${a}) × ${b} = ${q} รวม ${p} + ${q} = ${r} ตารางเมตร`,
+    after: ell(W, H, a, b, { split: true, sides: [`${W} ม.`, `${b} ม.`, null, null, `${a} ม.`, `${H} ม.`] }), review: `${p} + ${q} = ${r} ตารางเมตร`
+  };
+}
+function q94g() {
+  const [x] = who(), [w, l] = sizes(6, 10, 9, 15), a = ri(2, w - 2), s = w * l, r = s - a * a;
+  return {
+    ask: word(T4, `พื้นห้อง${NAME.re} กว้าง ${w} เมตร ยาว ${l} เมตร ${x}ปูพรม${NAME.sq} ด้านยาว ${a} เมตร 1 ผืน เหลือพื้นที่ที่ไม่ได้ปูพรมเท่าไร`),
+    pic: '', opts: numOpts(r, [s, s - 4 * a, s + a * a, a * a], M2),
+    explain: `พื้นห้อง ${w} × ${l} = ${s} พรม ${a} × ${a} = ${a * a} เหลือ ${s} − ${a * a} = ${r} ตารางเมตร`, review: `${s} − ${a * a} = ${r} ตารางเมตร`
+  };
+}
+
+// 20 questions in book order: 4 from 9.1, 3 from 9.2, 6 from 9.3, 7 from 9.4
+const all = list => shuffle(list).map(q => q());
+L.lesson({
+  id: 'math-p4/9.5',
+  exam: { count: 20, intro: 'โจทย์ปัญหาทบทวนเนื้อหาบทที่ 9 รูปสี่เหลี่ยมมุมฉาก ทั้งหมด' },
+  quiz: () => [...all([q91a, q91b, q91c, q91d]), ...all([q92a, q92b, q92c]), ...all([q93a, q93b, q93c, q93d, q93e, q93f]), ...all([q94a, q94b, q94c, q94d, q94e, q94f, q94g])]
+});
+})();
+</script>
+</body>
+</html>

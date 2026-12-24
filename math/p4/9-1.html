@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="apple-touch-icon" href="../../shared/img/icon/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="32x32" href="../../shared/img/icon/icon-32.png">
+<meta name="apple-mobile-web-app-title" content="สนามเด็กเรียน">
+<link rel="manifest" href="../../manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#FBF7EC">
+<title>ชนิดและสมบัติของรูปสี่เหลี่ยมมุมฉาก</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;500;600&family=Mitr:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="../../shared/core.css">
+<link rel="stylesheet" href="ch8.css">
+<link rel="stylesheet" href="ch9.css">
+</head>
+<body>
+<div class="app" id="app"></div>
+
+<script src="../../shared/core.js"></script>
+<script src="ch8.js"></script>
+<script src="ch9.js"></script>
+<script>
+(() => {
+const { ri, pick, shuffle, sfx, addExp } = L;
+const { letters, angle } = G8;
+const { kid, NAME, poly, rect, ODD, figure, fresh, numOpts, sizes, quickGame, ctrl, txt } = Q9;
+const $ = s => document.querySelector(s);
+
+/* ---------- 1. story ---------- */
+const STORY = [
+  {
+    vis: () => rect(6, 4, { right: true, cls: 'big' }),
+    say: () => `<h2>กล่องกระโดดในลานสเก็ต</h2>
+      <p>${kid('khun')} มองกล่องกระโดดจากด้านบน เห็นเป็นรูปสี่เหลี่ยม</p>
+      <p>มุมทั้ง 4 มุมเป็น<b>มุมฉาก</b></p>
+      <p class="callout">รูปสี่เหลี่ยมที่มุมทุกมุมเป็นมุมฉาก เรียกว่า <b>รูปสี่เหลี่ยมมุมฉาก</b></p>`
+  },
+  {
+    vis: () => `<div class="fig">${angle(90, { paper: true })}</div>`,
+    say: () => `<h2>ตรวจว่าเป็นมุมฉากไหม</h2>
+      <p>เอามุมของกระดาษไปทาบทีละมุม</p>
+      <p>ถ้าขอบทับกันพอดีครบ<b>ทั้ง 4 มุม</b> ก็เป็นรูปสี่เหลี่ยมมุมฉาก</p>
+      <p class="hint">เครื่องหมายสี่เหลี่ยมเล็กๆ ที่มุม บอกว่ามุมนั้นเป็นมุมฉาก</p>`
+  },
+  {
+    vis: () => `<div class="pair">${poly(ODD.para.P, { right: true, fill: 'yellow' })}${poly(ODD.rtrap.P, { right: true, fill: 'yellow' })}</div>`,
+    say: () => `<h2>แบบนี้ยังไม่ใช่</h2>
+      <p>รูปแรกไม่มีมุมฉากเลย</p>
+      <p>รูปที่สองมีมุมฉากแค่ 2 มุม</p>
+      <p class="callout">ต้องเป็นมุมฉาก<b>ครบทั้ง 4 มุม</b></p>`
+  },
+  {
+    vis: () => `<div class="pair"><div class="fig">${rect(4, 4, { right: true, mh: 130 })}<span class="cap">จัตุรัส</span></div><div class="fig">${rect(6, 4, { right: true, fill: 'blue', mw: 195, mh: 130 })}<span class="cap">ผืนผ้า</span></div></div>`,
+    say: () => `<h2>รูปสี่เหลี่ยมมุมฉากมี 2 ชนิด</h2>
+      <p><b>${NAME.sq}</b></p>
+      <p><b>${NAME.re}</b></p>
+      <p class="hint">มุมเป็นมุมฉากเหมือนกัน ต่างกันที่ความยาวของด้าน</p>`
+  },
+  {
+    vis: () => rect(4, 4, { right: true, all: 'ซม.', hot: [0, 1, 2, 3], cls: 'big' }),
+    say: () => `<h2>${NAME.sq}</h2>
+      <p>มุมทุกมุมเป็นมุมฉาก</p>
+      <p class="callout">ด้าน<b>ทุกด้าน</b>ยาวเท่ากัน</p>`
+  },
+  {
+    vis: () => rect(6, 4, { right: true, all: 'ซม.', hot: [0, 2], cool: [1, 3], cls: 'big' }),
+    say: () => `<h2>${NAME.re}</h2>
+      <p>มุมทุกมุมเป็นมุมฉาก</p>
+      <p class="callout"><b>ด้านตรงข้าม</b>ยาวเท่ากัน แต่<b>ด้านที่อยู่ติดกัน</b>ยาวไม่เท่ากัน</p>`
+  },
+  {
+    vis: () => rect(6, 4, { right: true, names: 'ABCD', hot: [0, 2], cool: [1, 3], cls: 'big' }),
+    say: () => `<h2>ด้านไหนตรงข้ามกัน</h2>
+      <p>AB ตรงข้ามกับ DC (สีส้ม) จึงยาวเท่ากัน</p>
+      <p>BC ตรงข้ามกับ AD (สีฟ้า) จึงยาวเท่ากัน</p>
+      <p class="hint">AB กับ BC เจอกันที่จุด B เป็นด้านที่อยู่ติดกัน</p>`
+  },
+  {
+    vis: () => rect(7, 4, { right: true, sides: ['ด้านยาว', 'ด้านกว้าง'], hot: [0], cool: [1], fill: 'blue', cls: 'big' }),
+    say: () => `<h2>ด้านกว้างและด้านยาว</h2>
+      <p>ใน${NAME.re}</p>
+      <p>ด้านที่สั้นกว่า เรียกว่า <b>ด้านกว้าง</b></p>
+      <p>ด้านที่ยาวกว่า เรียกว่า <b>ด้านยาว</b></p>`
+  },
+  {
+    vis: () => `<div class="pair"><div class="fig">${rect(4, 4, { right: true, ticks: true, rot: 45, mh: 110 })}<span class="cap">จัตุรัส</span></div><div class="fig">${poly(ODD.rhom.P, { right: true, ticks: true, fill: 'yellow' })}<span class="cap">ไม่ใช่จัตุรัส</span></div></div>`,
+    say: () => `<h2>รูปเอียงก็ดูที่มุมและด้าน</h2>
+      <p>รูปแรกแค่วางเอียง มุมยังเป็นมุมฉากครบ จึงเป็นจัตุรัส</p>
+      <p>รูปที่สองด้านเท่ากันทุกด้าน แต่<b>มุมไม่เป็นมุมฉาก</b></p>
+      <p class="hint">ขีดบนด้านที่เหมือนกัน แปลว่าด้านนั้นยาวเท่ากัน</p>`
+  },
+  {
+    vis: () => `<div class="kinds"><div class="kind a">${rect(4, 4, { right: true, ticks: true, mh: 100 })}<h3>จัตุรัส</h3></div><div class="kind c">${rect(6, 4, { right: true, ticks: true, fill: 'blue', mw: 150 })}<h3>ผืนผ้า</h3></div></div>`,
+    say: () => `<h2>สรุป</h2>
+      <p>ทั้งสองชนิดมี<b>มุมฉาก 4 มุม</b></p>
+      <p><b>จัตุรัส</b> ด้านเท่ากันทุกด้าน</p>
+      <p><b>ผืนผ้า</b> ด้านตรงข้ามเท่ากัน ด้านที่อยู่ติดกันไม่เท่ากัน</p>`
+  }
+];
+
+/* ---------- 2. play ---------- */
+// build the figure asked for: two sides with − / +
+let make = null;
+function newMake() {
+  const sq = make ? make.kind !== 'sq' : Math.random() < .5, [w, h] = sizes(2, 5, 4, 8), s = ri(3, 7);
+  let a, b;
+  do { a = ri(2, 8); b = ri(2, 8); } while (sq ? a === b : (a === w && b === h) || (a === h && b === w));
+  return { kind: sq ? 'sq' : 're', w: sq ? s : w, h: sq ? s : h, a, b, ok: false, msg: '', msgCls: '' };
+}
+function makeHTML() {
+  const m = make;
+  return `<p class="goal">สร้าง<b>${NAME[m.kind]}</b> ${m.kind === 'sq' ? `ด้านยาว <b>${m.w}</b> ช่อง` : `กว้าง <b>${m.w}</b> ช่อง ยาว <b>${m.h}</b> ช่อง`}</p>
+    <div class="builder">
+      <div class="build-pic">${rect(m.a, m.b, { k: 24, tile: true, all: '', right: true, fill: m.ok ? 'green' : 'blue' })}</div>
+      <div class="ctrls">${ctrl('ด้านล่าง', m.a, 'a', 1, 8)}${ctrl('ด้านข้าง', m.b, 'b', 1, 8)}
+        <p class="msg ${m.msgCls}">${m.msg}</p>
+        ${m.ok ? '<button class="btn" data-act="make-again">รูปใหม่</button>' : '<button class="btn" data-act="make-check">ตรวจ</button>'}
+      </div>
+    </div>`;
+}
+function makeCheck() {
+  const m = make, is = m.a === m.b ? 'sq' : 're';
+  m.ok = (m.a === m.w && m.b === m.h) || (m.a === m.h && m.b === m.w);
+  if (m.ok) { sfx.good(); addExp(10); m.msg = `เก่งมาก! ได้${NAME[m.kind]}แล้ว`; m.msgCls = 'good'; }
+  else {
+    sfx.bad(); m.msgCls = 'bad';
+    m.msg = is !== m.kind ? `ตอนนี้เป็น${NAME[is]} ${m.kind === 'sq' ? 'ด้านต้องเท่ากันทุกด้าน' : 'ด้านที่อยู่ติดกันต้องไม่เท่ากัน'}` : 'ชนิดถูกแล้ว แต่ความยาวยังไม่ตรง';
+  }
+  drawMake();
+}
+const drawMake = () => { const el = $('#make'); if (el) el.innerHTML = makeHTML(); };
+
+let bag = [];
+const sort = quickGame('sort', i => {
+  if (!i) bag = shuffle(['sq', 'sq', 're', 're', 're', 'no', 'no', 'no']);
+  const f = figure(bag[i]);
+  return { pic: f.pic, why: f.why, hint: 'ดูมุมก่อนว่าเป็นมุมฉากครบไหม แล้วค่อยดูความยาวของด้าน', opts: [['sq', 'จัตุรัส'], ['re', 'ผืนผ้า'], ['no', 'ไม่ใช่ทั้งคู่']].map(([k, s]) => ({ html: s, ok: k === f.kind })) };
+}, 8);
+
+function playHTML() {
+  if (!make) make = newMake();
+  return `
+    <section class="card">
+      <div class="section-head"><h2>สร้างรูปสี่เหลี่ยม</h2><p>กด + และ − ให้ได้รูปตามโจทย์ แล้วกดตรวจ</p></div>
+      <div id="make">${makeHTML()}</div>
+    </section>
+    <section class="card" style="margin-top:18px">
+      <div class="section-head"><h2>รูปนี้คือรูปอะไร</h2><p>ดูมุมและด้าน แล้วแตะคำตอบ</p></div>
+      <div id="sort">${sort.html()}</div>
+    </section>`;
+}
+function playClick(e) {
+  if (sort.click(e)) return;
+  const s = e.target.closest('[data-size-step]');
+  if (s) { if (make.ok) return; make[s.dataset.sizeStep] += +s.dataset.by; make.msg = ''; sfx.tap(); drawMake(); return; }
+  const a = e.target.closest('[data-act]');
+  if (!a) return;
+  if (a.dataset.act === 'make-check') makeCheck();
+  if (a.dataset.act === 'make-again') { make = newMake(); sfx.tap(); drawMake(); }
+}
+
+/* ---------- 3. quiz ---------- */
+function qA(kind = pick(['sq', 're', 'no'])) {
+  const f = figure(kind);
+  return {
+    ask: 'รูปนี้เป็นรูปชนิดใด', pic: f.pic,
+    opts: ['sq', 're', 'no'].map(k => ({ html: txt(NAME[k]), ok: k === kind })),
+    explain: `${f.why} จึง${kind === 'no' ? '' : 'เป็น'}${NAME[kind]}`,
+    review: `${f.why} → ${NAME[kind]}`
+  };
+}
+function qB() {
+  const want = pick(['sq', 're']), small = { cls: 'sm' }, [o1, o2] = shuffle(Object.keys(ODD).filter(k => k !== 'rhom'));
+  const list = [figure('sq', small), figure('re', small), figure('no', { ...small, odd: want === 'sq' ? 'rhom' : o1 }), figure('no', { ...small, odd: o2 })];
+  return {
+    ask: `ข้อใดเป็น${NAME[want]}`, pic: '',
+    opts: shuffle(list.map(f => ({ html: f.pic, ok: f.kind === want }))),
+    explain: `${NAME[want]}: ${list[want === 'sq' ? 0 : 1].why}`,
+    review: `${NAME[want]}: ${list[want === 'sq' ? 0 : 1].why}`
+  };
+}
+function qC() {
+  const n = letters(4), sq = Math.random() < .35, [w, l] = sizes(3, 9, 6, 15), a = l, b = sq ? l : w, i = sq ? pick([1, 2, 3]) : pick([2, 3]);
+  const side = [n[0] + n[1], n[1] + n[2], n[3] + n[2], n[0] + n[3]], right = sq ? a : i === 2 ? a : b;
+  return {
+    ask: `${sq ? NAME.sq : NAME.re} ${n.join('')} ด้าน ${side[i]} ยาวเท่าไร`,
+    pic: rect(sq ? 5 : 7, sq ? 5 : 4, { names: n, right: true, fill: 'blue', sides: [a + ' ซม.', sq ? null : b + ' ซม.'], hot: [i] }),
+    opts: numOpts(right, sq ? [a * 2, a * 4, a - 1] : [i === 2 ? b : a, a + b, Math.abs(a - b)], 'เซนติเมตร'),
+    explain: sq ? `จัตุรัสมีด้านยาวเท่ากันทุกด้าน ด้าน ${side[i]} จึงยาว ${right} เซนติเมตร` : `ด้าน ${side[i]} อยู่ตรงข้ามกับด้าน ${side[i - 2]} ด้านตรงข้ามยาวเท่ากัน จึงยาว ${right} เซนติเมตร`,
+    review: `ด้าน ${side[i]} = ${right} เซนติเมตร`
+  };
+}
+const FACT = {
+  sq: { yes: ['ด้านทุกด้านยาวเท่ากัน', 'มุมทุกมุมเป็นมุมฉาก'], no: ['มีมุมฉากเพียง 2 มุม', 'มีมุมแหลม 2 มุม และมุมป้าน 2 มุม', 'ด้านที่อยู่ติดกันยาวไม่เท่ากัน', 'มีด้านยาวเท่ากันเพียง 2 ด้าน'] },
+  re: { yes: ['ด้านตรงข้ามยาวเท่ากัน', 'มุมทุกมุมเป็นมุมฉาก'], no: ['ด้านทุกด้านยาวเท่ากัน', 'มีมุมฉากเพียง 2 มุม', 'มีมุมแหลม 2 มุม และมุมป้าน 2 มุม', 'ด้านที่อยู่ติดกันยาวเท่ากัน'] }
+};
+function qD1() {
+  const k = pick(['sq', 're']), yes = pick(FACT[k].yes);
+  return {
+    ask: `ข้อใดถูกต้องเกี่ยวกับ${NAME[k]}`, pic: '',
+    opts: shuffle([{ html: txt(yes), ok: true }, ...shuffle(FACT[k].no).slice(0, 3).map(s => ({ html: txt(s), ok: false }))]),
+    explain: `${NAME[k]}: ${FACT[k].yes.join(' และ')}`,
+    review: `${NAME[k]}: ${FACT[k].yes.join(' และ')}`
+  };
+}
+function qD2() {
+  const n = letters(4), side = [n[0] + n[1], n[1] + n[2], n[3] + n[2], n[0] + n[3]], i = ri(0, 3), op = (i + 2) % 4, opp = Math.random() < .5;
+  const near = (i + 1) % 4, ok = opp ? op : near;
+  const list = opp ? [0, 1, 2, 3] : [ok, op];
+  return {
+    ask: `ด้านใดอยู่${opp ? 'ตรงข้าม' : 'ติด'}กับด้าน ${side[i]}`,
+    pic: rect(6, 4, { names: n, right: true, fill: 'blue', hot: [i] }),
+    opts: shuffle(list).map(j => ({ html: `<span class="big-word">${side[j]}</span>`, ok: j === ok })),
+    explain: opp ? `ด้าน ${side[op]} อยู่คนละฝั่งกับด้าน ${side[i]} ไม่มีจุดร่วมกัน จึงเป็นด้านตรงข้าม` : `ด้าน ${side[ok]} เจอกับด้าน ${side[i]} ที่มุม จึงเป็นด้านที่อยู่ติดกัน`,
+    review: `ด้าน ${side[ok]} อยู่${opp ? 'ตรงข้าม' : 'ติด'}กับด้าน ${side[i]}`
+  };
+}
+
+L.lesson({
+  id: 'math-p4/9.1',
+  story: STORY,
+  play: { render: playHTML, onClick: playClick },
+  quiz: () => fresh(() => { const k = shuffle(['sq', 're', 'no']); return shuffle([qA(k[0]), qA(k[1]), qB(), qB(), qC(), qC(), qD1(), qD2(), ...shuffle([() => qA(k[2]), qB, qC, pick([qD1, qD2])]).slice(0, 2).map(q => q())]); })
+});
+})();
+</script>
+</body>
+</html>

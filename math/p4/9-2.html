@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="apple-touch-icon" href="../../shared/img/icon/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="32x32" href="../../shared/img/icon/icon-32.png">
+<meta name="apple-mobile-web-app-title" content="สนามเด็กเรียน">
+<link rel="manifest" href="../../manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#FBF7EC">
+<title>การสร้างรูปสี่เหลี่ยมมุมฉาก</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;500;600&family=Mitr:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="../../shared/core.css">
+<link rel="stylesheet" href="ch8.css">
+<link rel="stylesheet" href="ch9.css">
+</head>
+<body>
+<div class="app" id="app"></div>
+
+<script src="../../shared/core.js"></script>
+<script src="ch8.js"></script>
+<script src="ch9.js"></script>
+<script>
+(() => {
+const { ri, pick, shuffle, sfx, addExp } = L;
+const { protractor } = G8;
+const { kid, NAME, rect, STEPS, construct, board, CELL, fresh, numOpts, sizes, txt } = Q9;
+const $ = s => document.querySelector(s);
+
+/* ---------- 1. story ---------- */
+const S = STEPS(5, 3);
+const STORY = [
+  {
+    vis: () => rect(5, 3, { names: 'ABCD', right: true, sides: ['5 ซม.', '3 ซม.'], cls: 'big' }),
+    say: () => `<h2>วาดแบบกล่องกระโดด</h2>
+      <p>${kid('bua')} จะสร้าง${NAME.re} ABCD กว้าง 3 เซนติเมตร ยาว 5 เซนติเมตร</p>
+      <p class="callout">ใช้<b>ไม้บรรทัด</b>วัดความยาว และใช้<b>ไม้ฉาก</b>ทำมุมฉาก</p>`
+  },
+  { vis: () => construct(1, 5, 3), say: () => `<h2>ขั้นที่ 1</h2><p>ลากส่วนของเส้นตรง <b>AB</b> ยาว 5 เซนติเมตร</p><p class="hint">วางขีด 0 ของไม้บรรทัดที่จุด A</p>` },
+  { vis: () => construct(2, 5, 3), say: () => `<h2>ขั้นที่ 2</h2><p>วางมุมฉากของไม้ฉากที่<b>จุด A</b> ให้ขอบหนึ่งทับ AB</p><p>ลาก <b>AD</b> ตามอีกขอบ ยาว 3 เซนติเมตร</p>` },
+  { vis: () => construct(3, 5, 3), say: () => `<h2>ขั้นที่ 3</h2><p>ย้ายไม้ฉากไปที่<b>จุด B</b></p><p>ลาก <b>BC</b> ยาว 3 เซนติเมตร เท่ากับ AD</p>` },
+  { vis: () => construct(4, 5, 3), say: () => `<h2>ขั้นที่ 4</h2><p>ลากส่วนของเส้นตรง <b>DC</b> ให้ครบ 4 ด้าน</p>` },
+  {
+    vis: () => construct(5, 5, 3),
+    say: () => `<h2>ตรวจรูปที่สร้าง</h2>
+      <p>วัด DC ต้องได้ 5 เซนติเมตร เท่ากับ AB</p>
+      <p>มุมที่ C และ D ต้องเป็นมุมฉากด้วย</p>
+      <p class="callout">ถ้าไม่ตรง แสดงว่ามีมุมที่เอียง หรือวัดด้านพลาด</p>`
+  },
+  {
+    vis: () => construct(5, 4, 4),
+    say: () => `<h2>สร้าง${NAME.sq}</h2>
+      <p>ทำเหมือนเดิมทุกขั้น แต่<b>ทุกด้านยาวเท่ากัน</b></p>
+      <p>ด้านยาว 4 เซนติเมตร: AB, AD, BC และ DC ยาว 4 เซนติเมตรทั้งหมด</p>`
+  },
+  {
+    vis: () => protractor({ angle: { deg: 90, side: 'right' }, names: ['B', 'A', 'D'], read: 'in' }),
+    say: () => `<h2>ไม่มีไม้ฉากก็สร้างได้</h2>
+      <p>ใช้<b>โพรแทรกเตอร์</b>แทน วางจุดศูนย์กลางที่จุด A ให้เส้นฐานทับ AB</p>
+      <p class="callout">ทำจุดตรง <b>90°</b> แล้วลากเส้น ก็ได้มุมฉาก</p>`
+  },
+  {
+    vis: () => `<ol class="steps">${S.map(s => `<li>${s}</li>`).join('')}</ol>`,
+    say: () => `<h2>สรุป 4 ขั้นตอน</h2>
+      <p>ลากฐาน ตั้งฉากที่ A ตั้งฉากที่ B แล้วลากปิดรูป</p>
+      <p class="hint">ไปลองสร้างเองในข้อ 2 ได้เลย</p>`
+  }
+];
+
+/* ---------- 2. play ---------- */
+// put D then C on the dot board; AB is given
+const COLS = 9, ROWS = 7;
+let make = null;
+function newMake() {
+  const sq = make ? !make.sq : false, [w, l] = sizes(2, 5, 3, 6), s = ri(3, 5), up = Math.random() < .4;
+  const b = sq ? s : up ? w : l, h = sq ? s : up ? l : w, x = ri(1, COLS - b - 1);
+  return { sq, w, l, s, b, h, A: [x, 0], B: [x + b, 0], D: null, C: null, ok: false, msg: '', msgCls: '' };
+}
+const same = (p, q) => p[0] === q[0] && p[1] === q[1];
+function makeHTML() {
+  const m = make, segs = [[m.A, m.B]], pts = [{ p: m.A, n: 'A', dir: [-1, 0] }, { p: m.B, n: 'B', dir: [1, 0] }];
+  if (m.D) { segs.push([m.A, m.D]); pts.push({ p: m.D, n: 'D', dir: [-1, 0], cls: 'hot' }); }
+  if (m.C) { segs.push([m.B, m.C], [m.D, m.C]); pts.push({ p: m.C, n: 'C', dir: [1, 0], cls: 'hot' }); }
+  const tip = m.msg || (m.D ? 'แตะที่จุด C' : 'แตะที่จุด D (อยู่เหนือจุด A)');
+  return `<div class="match">
+      <p class="goal">สร้าง<b>${m.sq ? NAME.sq : NAME.re}</b> ABCD ${m.sq ? `ด้านยาว <b>${m.s}</b> เซนติเมตร` : `กว้าง <b>${m.w}</b> เซนติเมตร ยาว <b>${m.l}</b> เซนติเมตร`}</p>
+      <div id="pegs">${board(COLS, ROWS, { segs, pts, shape: m.C ? [m.A, m.B, m.C, m.D] : null, fill: m.ok ? 'green' : 'yellow' })}</div>
+      <p class="msg ${m.msgCls}">${tip}</p>
+      <div class="row-btns">${m.ok ? '<button class="btn" data-act="make-again">รูปใหม่</button>' : `<button class="btn ghost" data-act="make-retry" ${m.D ? '' : 'disabled'}>เริ่มใหม่</button>`}</div>
+    </div>`;
+}
+function tapBoard(e, svg) {
+  const m = make;
+  if (m.C) return;
+  const pt = svg.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY;
+  const q = pt.matrixTransform(svg.getScreenCTM().inverse());
+  const p = [Math.max(0, Math.min(COLS, Math.round(q.x / CELL))), Math.max(0, Math.min(ROWS, ROWS - Math.round(q.y / CELL)))];
+  if (p[1] === 0 || (m.D && same(p, m.D))) return;   // on the base line, or the same dot twice
+  if (!m.D) { m.D = p; sfx.tap(); drawMake(); return; }
+  m.C = p;
+  const D = [m.A[0], m.h], C = [m.B[0], m.h];
+  m.ok = same(m.D, D) && same(m.C, C);
+  if (m.ok) { sfx.good(); addExp(10); m.msg = 'เก่งมาก! มุมเป็นมุมฉากครบ และด้านยาวถูกต้อง'; m.msgCls = 'good'; }
+  else {
+    sfx.bad(); m.msgCls = 'bad';
+    m.msg = m.D[0] !== m.A[0] ? 'มุมที่ A ยังไม่เป็นมุมฉาก จุด D ต้องอยู่ตรงขึ้นไปจาก A' : m.C[0] !== m.B[0] ? 'มุมที่ B ยังไม่เป็นมุมฉาก จุด C ต้องอยู่ตรงขึ้นไปจาก B'
+      : m.D[1] !== m.C[1] ? 'AD กับ BC ยังยาวไม่เท่ากัน' : `AD ต้องยาว ${m.h} เซนติเมตร ลองนับช่องใหม่นะ`;
+  }
+  drawMake();
+}
+const drawMake = () => { const el = $('#make'); if (el) el.innerHTML = makeHTML(); };
+
+// tap the 4 steps from first to last
+let order = null;
+const newOrder = () => ({ cards: shuffle([0, 1, 2, 3]), done: [], miss: false, msg: '', msgCls: '', bad: -1 });
+function orderHTML() {
+  const o = order, fin = o.done.length === 4;
+  return `<div class="match">
+      <div class="order">${o.cards.map(i => {
+        const k = o.done.indexOf(i);
+        return `<button class="opt${k >= 0 ? ' done' : ''}${o.bad === i ? ' shake' : ''}" data-step-card="${i}"><span class="no">${k >= 0 ? k + 1 : '?'}</span>${S[i]}</button>`;
+      }).join('')}</div>
+      <p class="msg ${o.msgCls}">${o.msg || `แตะขั้นที่ ${o.done.length + 1}`}</p>
+      ${fin ? '<button class="btn" data-act="order-again">เล่นอีกรอบ</button>' : ''}
+    </div>`;
+}
+function orderPick(i) {
+  const o = order;
+  if (o.done.includes(i) || o.done.length === 4) return;
+  if (i === o.done.length) {
+    o.done.push(i); o.bad = -1; o.msg = ''; o.msgCls = '';
+    if (o.done.length === 4) { sfx.win(); if (!o.miss) addExp(10); o.msg = 'เรียงครบ 4 ขั้นแล้ว เก่งมาก!'; o.msgCls = 'good'; } else sfx.good();
+  } else { sfx.bad(); o.miss = true; o.bad = i; o.msg = `ยังไม่ใช่ขั้นที่ ${o.done.length + 1} ลองใหม่นะ`; o.msgCls = 'bad'; }
+  drawOrder();
+}
+const drawOrder = () => { const el = $('#order'); if (el) el.innerHTML = orderHTML(); };
+
+function playHTML() {
+  if (!make) make = newMake();
+  if (!order) order = newOrder();
+  return `
+    <section class="card">
+      <div class="section-head"><h2>สร้างรูปบนกระดานจุด</h2><p>จุดห่างกันช่องละ 1 เซนติเมตร แตะจุด D แล้วแตะจุด C</p></div>
+      <div id="make">${makeHTML()}</div>
+    </section>
+    <section class="card" style="margin-top:18px">
+      <div class="section-head"><h2>เรียงขั้นตอน</h2><p>สร้างรูปกว้าง 3 เซนติเมตร ยาว 5 เซนติเมตร แตะจากขั้นแรกไปขั้นสุดท้าย</p></div>
+      <div id="order">${orderHTML()}</div>
+    </section>`;
+}
+function playClick(e) {
+  const sc = e.target.closest('[data-step-card]');
+  if (sc) { orderPick(+sc.dataset.stepCard); return; }
+  const svg = e.target.closest('#pegs svg');
+  if (svg) { tapBoard(e, svg); return; }
+  const a = e.target.closest('[data-act]');
+  switch (a && a.dataset.act) {
+    case 'make-again': make = newMake(); sfx.tap(); drawMake(); break;
+    case 'make-retry': Object.assign(make, { D: null, C: null, msg: '', msgCls: '' }); sfx.tap(); drawMake(); break;
+    case 'order-again': order = newOrder(); sfx.tap(); drawOrder(); break;
+  }
+}
+
+/* ---------- 3. quiz ---------- */
+// where does D (or C) go
+function qA() {
+  const sq = Math.random() < .4, [w, l] = sizes(2, 4, 4, 5), b = sq ? l : pick([w, l]), h = sq ? l : w + l - b, forC = Math.random() < .5;
+  const x = 1, base = forC ? x + b : x, other = forC ? x : x + b, off = forC ? -1 : 1, n = ['P', 'Q', 'R', 'S'];
+  const cand = shuffle([[base, h, 1], [base + off, h], [base, h - 1], [other, h]]);
+  const right = n[cand.findIndex(c => c[2])], P = forC ? 'C' : 'D', V = forC ? 'B' : 'A';
+  return {
+    ask: `จะสร้าง${sq ? NAME.sq : NAME.re} ABCD ${sq ? `ด้านยาว ${l} ช่อง` : `กว้าง ${w} ช่อง ยาว ${l} ช่อง`} จุด ${P} อยู่ที่จุดใด`,
+    pic: board(x + b + 1, h + 1, {
+      segs: [[[x, 0], [x + b, 0]]],
+      pts: [{ p: [x, 0], n: 'A', dir: [-1, 0] }, { p: [x + b, 0], n: 'B', dir: [1, 0] }, ...cand.map((c, i) => ({ p: [c[0], c[1]], n: n[i], cls: 'hot', dir: c[0] === base ? [forC ? 1 : -1, 0] : c[0] === other ? [forC ? -1 : 1, 0] : [0, 1] }))]
+    }),
+    opts: n.map(s => ({ html: `<span class="big-word">${s}</span>`, ok: s === right })),
+    explain: `จุด ${P} ต้องอยู่ตรงขึ้นไปจากจุด ${V} (ให้เป็นมุมฉาก) และห่างจาก ${V} อยู่ ${h} ช่อง คือจุด ${right}`,
+    review: `จุด ${P} อยู่ตรงขึ้นไปจาก ${V} ${h} ช่อง → จุด ${right}`
+  };
+}
+function qB() {
+  const [h, w] = sizes(2, 6, 5, 9), T = STEPS(w, h), k = ri(0, 3);
+  return {
+    ask: `สร้าง${NAME.re} ABCD กว้าง ${h} เซนติเมตร ยาว ${w} เซนติเมตร โดยเริ่มจากด้าน AB ขั้นที่ ${k + 1} คือข้อใด`,
+    pic: '', opts: shuffle(T.map((s, i) => ({ html: `<span class="txt step">${s}</span>`, ok: i === k }))),
+    explain: T.map((s, i) => `${i + 1}. ${s}`).join(' · '),
+    review: `ขั้นที่ ${k + 1}: ${T[k]}`
+  };
+}
+// how long must this side be drawn
+function qC() {
+  const sq = Math.random() < .35, [w, l] = sizes(3, 8, 6, 12), h = sq ? l : w, side = pick(['AD', 'BC', 'DC']), right = side === 'DC' ? l : h;
+  return {
+    ask: `สร้าง${sq ? NAME.sq : NAME.re} ABCD ลาก AB ยาว ${l} เซนติเมตรแล้ว${sq ? '' : ` ถ้ารูปนี้กว้าง ${w} เซนติเมตร`} ต้องลาก ${side} ยาวเท่าไร`,
+    pic: construct(1, l, h, 'ซม.', true),
+    opts: numOpts(right, sq ? [l * 2, l * 4, l - 1] : [w + l - right, w + l, l - w], 'เซนติเมตร'),
+    explain: sq ? `จัตุรัสทุกด้านยาวเท่ากัน ${side} จึงยาว ${l} เซนติเมตร` : side === 'DC' ? `DC อยู่ตรงข้ามกับ AB จึงยาวเท่ากัน คือ ${l} เซนติเมตร` : `AB เป็นด้านยาว ${side} จึงเป็นด้านกว้าง ยาว ${w} เซนติเมตร`,
+    review: `${side} = ${right} เซนติเมตร`
+  };
+}
+const TOOL = [
+  ['สร้างรูปสี่เหลี่ยมมุมฉาก ABCD ที่จุด A ต้องสร้างมุมขนาดเท่าไร', '90°', ['45°', '60°', '180°'], 'รูปสี่เหลี่ยมมุมฉากมีมุมทุกมุมเป็นมุมฉาก คือ 90°'],
+  ['เครื่องมือใดช่วยสร้างมุมฉากได้', 'ไม้ฉาก', ['วงเวียนอย่างเดียว', 'เทปใส', 'ยางลบ'], 'ไม้ฉากมีมุมหนึ่งเป็นมุมฉาก ใช้ทาบแล้วลากเส้นได้เลย'],
+  ['ถ้าไม่มีไม้ฉาก ใช้เครื่องมือใดสร้างมุม 90° แทนได้', 'โพรแทรกเตอร์', ['นาฬิกาทราย', 'ตาชั่ง', 'เทปใส'], 'โพรแทรกเตอร์ใช้วัดมุม ทำจุดตรง 90° ก็ได้มุมฉาก'],
+  ['สร้างเสร็จแล้ว ตรวจอย่างไรว่าเป็นรูปสี่เหลี่ยมมุมฉาก', 'วัดมุมทั้ง 4 มุม ต้องเป็นมุมฉาก', ['วัดมุมเดียวก็พอ', 'ดูว่ามี 4 ด้านก็พอ', 'ดูว่ารูปไม่เอียงก็พอ'], 'ต้องเป็นมุมฉากครบทั้ง 4 มุม']
+];
+function qD(t = pick(TOOL)) {
+  const [ask, yes, no, why] = t;
+  return { ask, pic: '', opts: shuffle([yes, ...no].map((s, i) => ({ html: txt(s), ok: i === 0 }))), explain: why, review: `${ask} → ${yes}` };
+}
+
+L.lesson({
+  id: 'math-p4/9.2',
+  story: STORY,
+  play: { render: playHTML, onClick: playClick },
+  quiz: () => fresh(() => { const t = shuffle(TOOL); return shuffle([qA(), qA(), qB(), qB(), qC(), qC(), qD(t[0]), qD(t[1]), ...shuffle([qA, qB, qC, () => qD(t[2])]).slice(0, 2).map(q => q())]); })
+});
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="apple-touch-icon" href="../../shared/img/icon/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="32x32" href="../../shared/img/icon/icon-32.png">
+<meta name="apple-mobile-web-app-title" content="สนามเด็กเรียน">
+<link rel="manifest" href="../../manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#FBF7EC">
+<title>พื้นที่ของรูปสี่เหลี่ยมมุมฉาก</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;500;600&family=Mitr:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="../../shared/core.css">
+<link rel="stylesheet" href="ch8.css">
+<link rel="stylesheet" href="ch9.css">
+</head>
+<body>
+<div class="app" id="app"></div>
+
+<script src="../../shared/core.js"></script>
+<script src="ch8.js"></script>
+<script src="ch9.js"></script>
+<script>
+(() => {
+const { ri, pick, shuffle, sfx, addExp } = L;
+const { kid, NAME, rect, ell, perim, fresh, numOpts, sizes, quickGame, txt } = Q9;
+const $ = s => document.querySelector(s);
+const SQ = 'ตารางหน่วย', CM2 = 'ตารางเซนติเมตร', M2 = 'ตารางเมตร';
+const sum = s => `<p class="sum">${s}</p>`;
+
+/* ---------- 1. story ---------- */
+const STORY = [
+  {
+    vis: () => rect(5, 3, { tile: true, cls: 'big' }),
+    say: () => `<h2>ปูแผ่นพื้นลานสเก็ต</h2>
+      <p>${kid('khun')} ปูแผ่นพื้นรูปจัตุรัสให้เต็มลาน</p>
+      <p class="callout">ขนาดของบริเวณ<b>ข้างในรูป</b> เรียกว่า <b>พื้นที่</b></p>
+      <p class="hint">ความยาวรอบรูปวัดเส้นขอบ ส่วนพื้นที่วัดข้างใน</p>`
+  },
+  {
+    vis: () => rect(5, 3, { tile: true, cls: 'big' }),
+    say: () => `<h2>นับช่อง</h2>
+      <p>1 ช่อง มีพื้นที่ <b>1 ตารางหน่วย</b></p>
+      <p>นับทั้งหมดได้ 15 ช่อง</p>
+      <p class="callout">พื้นที่ <b>15 ตารางหน่วย</b></p>`
+  },
+  {
+    vis: () => rect(5, 3, { tile: true, sides: ['5', '3'], hot: [0], cool: [1], cls: 'big' }),
+    say: () => `<h2>ไม่ต้องนับทีละช่อง</h2>
+      <p>มี 3 แถว แถวละ 5 ช่อง</p>
+      ${sum('3 × 5 = 15')}
+      <p class="callout">คูณจำนวนแถวกับจำนวนช่องในแถว ได้เท่ากับนับทั้งหมด</p>`
+  },
+  {
+    vis: () => rect(7, 4, { sides: ['ด้านยาว', 'ด้านกว้าง'], hot: [0], cool: [1], fill: 'blue', cls: 'big' }),
+    say: () => `<h2>สูตรของ${NAME.re}</h2>
+      <p class="formula">พื้นที่ = ความกว้าง × ความยาว</p>`
+  },
+  {
+    vis: () => rect(4, 4, { tile: true, sides: ['4', '4'], cls: 'big' }),
+    say: () => `<h2>${NAME.sq}</h2>
+      <p>มี 4 แถว แถวละ 4 ช่อง</p>
+      ${sum('4 × 4 = 16')}
+      <p class="formula">พื้นที่ = ความยาวของด้าน × ความยาวของด้าน</p>`
+  },
+  {
+    vis: () => rect(8, 6, { sides: ['8 ซม.', '6 ซม.'], fill: 'blue', cls: 'big' }),
+    say: () => `<h2>หน่วยของพื้นที่</h2>
+      <p>ด้านเป็นเซนติเมตร พื้นที่เป็น<b>ตารางเซนติเมตร</b></p>
+      <p>ด้านเป็นเมตร พื้นที่เป็น<b>ตารางเมตร</b></p>
+      ${sum('6 × 8 = 48')}
+      <p class="callout">พื้นที่ <b>48 ตารางเซนติเมตร</b></p>`
+  },
+  {
+    vis: () => rect(6, 4, { sides: ['?', '4 เมตร'], hot: [0], fill: 'blue', cls: 'big', inside: [[[115, 77], '24 ตารางเมตร']] }),
+    say: () => `<h2>คิดย้อนกลับ</h2>
+      <p>พื้นที่ 24 ตารางเมตร กว้าง 4 เมตร ยาวเท่าไร</p>
+      <p>4 คูณอะไรได้ 24</p>
+      ${sum('24 ÷ 4 = 6')}
+      <p class="callout">ด้านยาว <b>6 เมตร</b></p>`
+  },
+  {
+    vis: () => `<div class="pair"><div class="fig">${rect(6, 2, { k: 17, tile: true, all: '', fill: 'blue' })}</div><div class="fig">${rect(4, 4, { k: 17, tile: true, all: '' })}</div></div>`,
+    say: () => `<h2>รอบรูปเท่ากัน พื้นที่อาจไม่เท่ากัน</h2>
+      <p>ทั้งสองรูปมีความยาวรอบรูป 16 หน่วย</p>
+      <p>รูปแรกพื้นที่ 2 × 6 = <b>12</b> ตารางหน่วย</p>
+      <p>รูปที่สองพื้นที่ 4 × 4 = <b>16</b> ตารางหน่วย</p>`
+  },
+  {
+    vis: () => ell(7, 5, 3, 2, { split: true, sides: ['7 ม.', '2 ม.', null, null, '3 ม.', '5 ม.'], cls: 'big' }),
+    say: () => `<h2>รูปตัว L ก็หาได้</h2>
+      <p>แบ่งเป็นรูปสี่เหลี่ยมมุมฉาก 2 รูป</p>
+      <p>รูปที่ 1: 3 × 5 = 15</p>
+      <p>รูปที่ 2: กว้าง 2 ยาว 7 − 3 = 4 ได้ 2 × 4 = 8</p>
+      <p class="callout">รวม 15 + 8 = <b>23 ตารางเมตร</b></p>`
+  },
+  {
+    vis: () => `<div class="kinds"><div class="kind a">${rect(4, 4, { tile: true, mh: 100 })}<h3>ด้าน × ด้าน</h3></div><div class="kind c">${rect(6, 4, { tile: true, fill: 'blue', mw: 150 })}<h3>กว้าง × ยาว</h3></div></div>`,
+    say: () => `<h2>สรุป</h2>
+      <p>พื้นที่ คือขนาดของบริเวณ<b>ข้างในรูป</b></p>
+      <p>หน่วยต้องมีคำว่า <b>ตาราง</b> เช่น ตารางเมตร</p>`
+  }
+];
+
+/* ---------- 2. play ---------- */
+// lay a floor of the area asked for: tap a tile, the floor runs from the bottom left corner to it
+const COLS = 8, ROWS = 6, T = 40;
+let make = null;
+const GOALS = [6, 8, 10, 12, 15, 16, 18, 20, 24, 30];
+const newMake = () => ({ goal: pick(GOALS.filter(g => !make || g !== make.goal)), a: 0, b: 0, ok: false, msg: '', msgCls: '' });
+function floorSVG() {
+  const m = make;
+  let s = '';
+  for (let y = 1; y <= ROWS; y++) for (let x = 1; x <= COLS; x++)
+    s += `<rect class="floor${x <= m.a && y <= m.b ? ' on' : ''}" x="${(x - 1) * T}" y="${(ROWS - y) * T}" width="${T}" height="${T}"/>`;
+  return `<svg class="geo board" viewBox="-3 -3 ${COLS * T + 6} ${ROWS * T + 6}" aria-hidden="true">${s}</svg>`;
+}
+function makeHTML() {
+  const m = make;
+  return `<div class="match">
+      <p class="goal">ปูพื้นให้ได้พื้นที่ <b>${m.goal}</b> ตารางเมตร</p>
+      <div id="pegs">${floorSVG()}</div>
+      <p class="msg ${m.msgCls}">${m.msg || (m.a ? `${m.b} แถว แถวละ ${m.a} ช่อง` : 'แตะช่องที่เป็นมุมบนขวาของพื้น')}</p>
+      <div class="row-btns">${m.ok ? '<button class="btn" data-act="make-again">โจทย์ใหม่</button>' : `<button class="btn" data-act="make-check" ${m.a ? '' : 'disabled'}>ตรวจ</button>`}</div>
+    </div>`;
+}
+function tapFloor(e, svg) {
+  const m = make;
+  if (m.ok) return;
+  const pt = svg.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY;
+  const q = pt.matrixTransform(svg.getScreenCTM().inverse());
+  m.a = Math.max(1, Math.min(COLS, Math.ceil(q.x / T))); m.b = Math.max(1, Math.min(ROWS, ROWS - Math.floor(q.y / T)));
+  m.msg = ''; m.msgCls = ''; sfx.tap(); drawMake();
+}
+function makeCheck() {
+  const m = make, s = m.a * m.b, how = `${m.b} × ${m.a} = ${s} ตารางเมตร`;
+  m.ok = s === m.goal;
+  if (m.ok) { sfx.good(); addExp(10); m.msg = `ถูกต้อง! ${how}`; m.msgCls = 'good'; }
+  else { sfx.bad(); m.msg = `${how} ${s > m.goal ? 'มากเกินไป' : 'ยังน้อยไป'}`; m.msgCls = 'bad'; }
+  drawMake();
+}
+const drawMake = () => { const el = $('#make'); if (el) el.innerHTML = makeHTML(); };
+
+// round it (perimeter) or fill it (area)
+let asks = [];
+const which = quickGame('which', i => {
+  if (!i) asks = shuffle([
+    ['ทาสีพื้นลานให้เต็ม', 1], ['ปูหญ้าในสนาม', 1], ['ติดกระเบื้องเต็มผนัง', 1], ['ปูเสื่อให้เต็มห้อง', 1],
+    ['ล้อมรั้วรอบสวน', 0], ['ติดริบบิ้นรอบกรอบรูป', 0], ['วิ่งรอบสนาม 1 รอบ', 0], ['ขึงเชือกรอบลาน', 0]
+  ]);
+  const [s, area] = asks[i], [w, l] = sizes(2, 5, 4, 7), ans = area ? w * l : perim(w, l);
+  return {
+    ask: `${s} ต้องหาอะไร`,
+    pic: rect(l, w, { sides: [`${l} ม.`, `${w} ม.`], fill: 'blue', mw: 190, mh: 120 }),
+    opts: [{ html: 'ความยาวรอบรูป', ok: !area }, { html: 'พื้นที่', ok: !!area }],
+    why: area ? `${w} × ${l} = ${ans} ตารางเมตร` : `2 × (${w} + ${l}) = ${ans} เมตร`,
+    hint: area ? 'งานนี้ทำข้างในรูปให้เต็ม' : 'งานนี้ทำแค่ตามขอบ'
+  };
+}, 6, 'two');
+
+function playHTML() {
+  if (!make) make = newMake();
+  return `
+    <section class="card">
+      <div class="section-head"><h2>ปูพื้นลานสเก็ต</h2><p>1 ช่อง คือ 1 ตารางเมตร แตะช่องเพื่อปูพื้น แล้วกดตรวจ</p></div>
+      <div id="make">${makeHTML()}</div>
+    </section>
+    <section class="card" style="margin-top:18px">
+      <div class="section-head"><h2>รอบรูปหรือพื้นที่</h2><p>อ่านงานที่ต้องทำ แล้วเลือกว่าต้องหาอะไร</p></div>
+      <div id="which">${which.html()}</div>
+    </section>`;
+}
+function playClick(e) {
+  if (which.click(e)) return;
+  const svg = e.target.closest('#pegs svg');
+  if (svg) { tapFloor(e, svg); return; }
+  const a = e.target.closest('[data-act]');
+  if (!a) return;
+  if (a.dataset.act === 'make-check' && make.a) makeCheck();
+  if (a.dataset.act === 'make-again') { make = newMake(); sfx.tap(); drawMake(); }
+}
+
+/* ---------- 3. quiz ---------- */
+const unit = () => pick([[CM2, 'ซม.', 'เซนติเมตร'], [M2, 'ม.', 'เมตร']]);
+// count the tiles
+function qA() {
+  if (Math.random() < .5) {
+    const [h, w] = sizes(2, 5, 4, 8), s = w * h;
+    return {
+      ask: 'รูปนี้มีพื้นที่กี่ตารางหน่วย', pic: rect(w, h, { tile: true }), opts: numOpts(s, [perim(w, h), w + h, s - w, s + h], SQ),
+      explain: `มี ${h} แถว แถวละ ${w} ช่อง ${h} × ${w} = ${s} ตารางหน่วย`, review: `${h} แถว แถวละ ${w} → ${s} ตารางหน่วย`
+    };
+  }
+  const W = ri(5, 7), H = ri(4, 5), a = ri(2, W - 2), b = ri(1, H - 2), p = a * H, q = (W - a) * b, s = p + q, o = { tile: true };
+  return {
+    ask: 'รูปนี้มีพื้นที่กี่ตารางหน่วย', pic: ell(W, H, a, b, o), opts: numOpts(s, [W * H, s - 1, s + 2], SQ),
+    explain: `แบ่งเป็น 2 รูป: ${a} × ${H} = ${p} กับ ${W - a} × ${b} = ${q} รวม ${p} + ${q} = ${s} ตารางหน่วย`,
+    after: ell(W, H, a, b, { split: true }), review: `${p} + ${q} = ${s} ตารางหน่วย`
+  };
+}
+function qB() {
+  const sq = Math.random() < .4, [w, l] = sizes(3, 12, 5, 20), a = sq ? ri(3, 15) : l, b = sq ? a : w, [u, s] = unit(), r = a * b;
+  return {
+    ask: `${sq ? NAME.sq : NAME.re}นี้มีพื้นที่เท่าไร`,
+    pic: rect(sq ? 4 : Math.min(a, b * 3), sq ? 4 : b, { right: true, sides: [`${a} ${s}`, sq ? null : `${b} ${s}`], ticks: sq, fill: sq ? 'green' : 'blue' }),
+    opts: numOpts(r, sq ? [4 * a, 2 * a, r + a] : [perim(a, b), a + b, r + b], u),
+    explain: sq ? `ด้าน × ด้าน = ${a} × ${a} = ${r} ${u}` : `กว้าง × ยาว = ${b} × ${a} = ${r} ${u}`,
+    review: `${b} × ${a} = ${r} ${u}`
+  };
+}
+function qC() {
+  const [u, s, len] = unit();
+  if (Math.random() < .35) {
+    const a = ri(3, 10), r = a * a;
+    return {
+      ask: `${NAME.sq}มีพื้นที่ ${r} ${u} แต่ละด้านยาวเท่าไร`, pic: rect(4, 4, { right: true, ticks: true, sides: ['?'], hot: [0] }),
+      opts: numOpts(a, [r / 4, r / 2, a + 1], len), explain: `หาจำนวนที่คูณตัวเองแล้วได้ ${r}: ${a} × ${a} = ${r} จึงยาว ${a} ${len}`, review: `${a} × ${a} = ${r} → ด้าน ${a} ${len}`
+    };
+  }
+  const [w, l] = sizes(3, 9, 5, 15), r = w * l;
+  return {
+    ask: `${NAME.re}มีพื้นที่ ${r} ${u} กว้าง ${w} ${len} ยาวเท่าไร`, pic: rect(6, 4, { sides: ['?', `${w} ${s}`], hot: [0], fill: 'blue' }),
+    opts: numOpts(l, [r - w, l + 1, r / 2 - w, l - 1], len), explain: `${w} คูณอะไรได้ ${r}: ${r} ÷ ${w} = ${l} ${len}`, review: `${r} ÷ ${w} = ${l} ${len}`
+  };
+}
+const JOB = [['ปูพรมให้เต็มพื้นห้อง', 1], ['ทาสีผนังให้ทั่ว', 1], ['ปูหญ้าเต็มสนาม', 1], ['ล้อมรั้วรอบสวน', 0], ['ติดไฟรอบกรอบประตูลาน', 0], ['เดินรอบสระน้ำ 1 รอบ', 0]];
+function qD() {
+  if (Math.random() < .5) {
+    const [s, area] = pick(JOB);
+    return {
+      ask: `${s} ต้องใช้ความรู้เรื่องใด`, pic: '', opts: [{ html: txt('ความยาวรอบรูป'), ok: !area }, { html: txt('พื้นที่'), ok: !!area }],
+      explain: area ? 'ทำข้างในรูปให้เต็ม จึงต้องหาพื้นที่' : 'ทำตามแนวขอบ จึงต้องหาความยาวรอบรูป', review: `${s} → ${area ? 'พื้นที่' : 'ความยาวรอบรูป'}`
+    };
+  }
+  let a, w, l; do { a = ri(3, 6); [w, l] = sizes(2, 5, 5, 9); } while (a * a === w * l && Math.random() < .5);
+  const p = a * a, r = w * l, k = Math.min(130 / Math.max(a, l), 110 / Math.max(a, w));
+  return {
+    ask: 'รูปใดมีพื้นที่มากกว่า', pic: `<div class="pair">${rect(a, a, { k, tile: true, all: '' })}${rect(l, w, { k, tile: true, all: '', fill: 'blue' })}</div>`,
+    opts: [['จัตุรัส', p > r], ['ผืนผ้า', p < r], ['เท่ากัน', p === r]].map(([s, ok]) => ({ html: txt(s), ok })),
+    explain: `จัตุรัส ${a} × ${a} = ${p} ตารางหน่วย ผืนผ้า ${w} × ${l} = ${r} ตารางหน่วย`,
+    review: `จัตุรัส ${p} กับ ผืนผ้า ${r} → ${p > r ? 'จัตุรัสมากกว่า' : p < r ? 'ผืนผ้ามากกว่า' : 'เท่ากัน'}`
+  };
+}
+
+L.lesson({
+  id: 'math-p4/9.4',
+  story: STORY,
+  play: { render: playHTML, onClick: playClick },
+  quiz: () => fresh(() => shuffle([qA(), qA(), qB(), qB(), qC(), qC(), qD(), qD(), ...shuffle([qA, qB, qC, qD]).slice(0, 2).map(q => q())]))
+});
+})();
+</script>
+</body>
+</html>

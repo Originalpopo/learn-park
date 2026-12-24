@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="apple-touch-icon" href="../../shared/img/icon/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="32x32" href="../../shared/img/icon/icon-32.png">
+<meta name="apple-mobile-web-app-title" content="สนามเด็กเรียน">
+<link rel="manifest" href="../../manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#FBF7EC">
+<title>ความยาวรอบรูปของรูปสี่เหลี่ยมมุมฉาก</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;500;600&family=Mitr:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="../../shared/core.css">
+<link rel="stylesheet" href="ch8.css">
+<link rel="stylesheet" href="ch9.css">
+</head>
+<body>
+<div class="app" id="app"></div>
+
+<script src="../../shared/core.js"></script>
+<script src="ch8.js"></script>
+<script src="ch9.js"></script>
+<script>
+(() => {
+const { ri, pick, shuffle, sfx, addExp } = L;
+const { kid, NAME, rect, perim, fresh, numOpts, sizes, quickGame, ctrl, txt } = Q9;
+const $ = s => document.querySelector(s);
+const CM = 'เซนติเมตร', M = 'เมตร';
+const sum = s => `<p class="sum">${s}</p>`;
+
+/* ---------- 1. story ---------- */
+const STORY = [
+  {
+    vis: () => rect(5, 3, { all: M, hot: [0, 1, 2, 3], cls: 'big' }),
+    say: () => `<h2>ไถสเก็ตรอบลาน</h2>
+      <p>${kid('khun')} ไถสเก็ตไปตามขอบลานจนครบ 1 รอบ</p>
+      <p class="callout">ความยาวของด้าน<b>ทุกด้านรวมกัน</b> เรียกว่า <b>ความยาวรอบรูป</b></p>`
+  },
+  {
+    vis: () => rect(5, 3, { all: M, hot: [0, 1, 2, 3], cls: 'big' }),
+    say: () => `<h2>บวกทีละด้าน</h2>
+      <p>ลานมี 4 ด้าน บวกให้ครบทุกด้าน</p>
+      ${sum('5 + 3 + 5 + 3 = 16')}
+      <p class="callout">ความยาวรอบรูป <b>16 เมตร</b></p>`
+  },
+  {
+    vis: () => rect(5, 3, { all: M, hot: [0, 1], cool: [2, 3], cls: 'big' }),
+    say: () => `<h2>มีของเหมือนกัน 2 ชุด</h2>
+      <p>สีส้มคือ ยาว + กว้าง = 5 + 3</p>
+      <p>สีฟ้าก็คือ ยาว + กว้าง = 5 + 3</p>
+      ${sum('2 × (5 + 3) = 2 × 8 = 16')}
+      <p class="hint">คิดในวงเล็บก่อน แล้วค่อยคูณ 2</p>`
+  },
+  {
+    vis: () => rect(7, 4, { sides: ['ด้านยาว', 'ด้านกว้าง'], hot: [0], cool: [1], fill: 'blue', cls: 'big' }),
+    say: () => `<h2>สูตรของ${NAME.re}</h2>
+      <p class="formula">ความยาวรอบรูป = 2 × (ความกว้าง + ความยาว)</p>
+      <p class="hint">จำไม่ได้ก็บวกให้ครบ 4 ด้าน ได้คำตอบเท่ากัน</p>`
+  },
+  {
+    vis: () => rect(4, 4, { all: M, hot: [0, 1, 2, 3], cls: 'big' }),
+    say: () => `<h2>${NAME.sq}</h2>
+      <p>ด้านเท่ากันทั้ง 4 ด้าน</p>
+      ${sum('4 + 4 + 4 + 4 = 4 × 4 = 16')}
+      <p class="formula">ความยาวรอบรูป = 4 × ความยาวของด้าน</p>`
+  },
+  {
+    vis: () => rect(12, 7, { sides: ['12 ซม.', '7 ซม.'], fill: 'blue', cls: 'big' }),
+    say: () => `<h2>ลองใช้สูตร</h2>
+      <p>สติกเกอร์ติดบอร์ดกว้าง 7 เซนติเมตร ยาว 12 เซนติเมตร</p>
+      ${sum('2 × (7 + 12) = 2 × 19 = 38')}
+      <p class="callout">ความยาวรอบรูป <b>38 เซนติเมตร</b></p>
+      <p class="hint">รูปบอกแค่ 2 ด้าน แต่ต้องคิดให้ครบ 4 ด้าน</p>`
+  },
+  {
+    vis: () => rect(4, 4, { sides: ['?', '?', '?', '?'], hot: [0, 1, 2, 3], cls: 'big' }),
+    say: () => `<h2>คิดย้อนกลับ: จัตุรัส</h2>
+      <p>${kid('bua')} มีเชือกยาว 24 เมตร ล้อมเป็นรูปจัตุรัสพอดี แต่ละด้านยาวเท่าไร</p>
+      <p>แบ่งเชือกเป็น 4 ส่วนเท่ากัน</p>
+      ${sum('24 ÷ 4 = 6')}
+      <p class="callout">แต่ละด้านยาว <b>6 เมตร</b></p>`
+  },
+  {
+    vis: () => rect(6, 4, { sides: ['6 เมตร', '?'], hot: [1], fill: 'blue', cls: 'big' }),
+    say: () => `<h2>คิดย้อนกลับ: ผืนผ้า</h2>
+      <p>ความยาวรอบรูป 20 เมตร ด้านยาว 6 เมตร ด้านกว้างยาวเท่าไร</p>
+      <p>ครึ่งรอบ (กว้าง + ยาว): 20 ÷ 2 = 10</p>
+      ${sum('10 − 6 = 4')}
+      <p class="callout">ด้านกว้างยาว <b>4 เมตร</b></p>`
+  },
+  {
+    vis: () => `<div class="kinds"><div class="kind a">${rect(4, 4, { hot: [0, 1, 2, 3], mh: 100 })}<h3>4 × ด้าน</h3></div><div class="kind c">${rect(6, 4, { hot: [0, 1], cool: [2, 3], fill: 'blue', mw: 150 })}<h3>2 × (กว้าง + ยาว)</h3></div></div>`,
+    say: () => `<h2>สรุป</h2>
+      <p>ความยาวรอบรูป คือความยาวของ<b>ทุกด้านรวมกัน</b></p>
+      <p>หน่วยเป็นหน่วยความยาว เช่น เซนติเมตร เมตร</p>`
+  }
+];
+
+/* ---------- 2. play ---------- */
+// a fence of a given length: any width and length that use it all up
+let make = null;
+const newMake = () => ({ goal: 2 * ri(6, 14), a: 3, b: 2, ok: false, msg: '', msgCls: '' });
+function makeHTML() {
+  const m = make;
+  return `<p class="goal">ใช้รั้วยาว <b>${m.goal}</b> เมตร ล้อมลานให้พอดี</p>
+    <div class="builder">
+      <div class="build-pic">${rect(m.a, m.b, { k: 22, tile: true, all: '', hot: [0, 1, 2, 3], fill: m.ok ? 'green' : 'blue' })}</div>
+      <div class="ctrls">${ctrl('ด้านล่าง', m.a, 'a', 1, 9)}${ctrl('ด้านข้าง', m.b, 'b', 1, 9)}
+        <p class="msg ${m.msgCls}">${m.msg}</p>
+        ${m.ok ? '<button class="btn" data-act="make-again">โจทย์ใหม่</button>' : '<button class="btn" data-act="make-check">ตรวจ</button>'}
+      </div>
+    </div>`;
+}
+function makeCheck() {
+  const m = make, p = perim(m.a, m.b), how = `2 × (${m.a} + ${m.b}) = ${p}`;
+  m.ok = p === m.goal;
+  if (m.ok) { sfx.good(); addExp(10); m.msg = `พอดีเลย! ${how} เมตร`; m.msgCls = 'good'; }
+  else { sfx.bad(); m.msg = `${how} เมตร ${p > m.goal ? 'รั้วไม่พอ' : 'รั้วยังเหลือ'}`; m.msgCls = 'bad'; }
+  drawMake();
+}
+const drawMake = () => { const el = $('#make'); if (el) el.innerHTML = makeHTML(); };
+
+const race = quickGame('race', i => {
+  const sq = i % 3 === 1, [w, l] = sizes(2, 8, 5, 12), a = sq ? ri(3, 12) : l, b = sq ? a : w, p = perim(a, b);
+  return {
+    pic: rect(sq ? 5 : a, sq ? 5 : b, { sides: [a + ' ซม.', b + ' ซม.'], fill: 'blue', mw: 200, mh: 130 }),
+    opts: numOpts(p, sq ? [a * 2, a * 3] : [a + b, a * 2 + b], CM), why: sq ? `4 × ${a} = ${p}` : `2 × (${b} + ${a}) = ${p}`, hint: 'บวกครบทั้ง 4 ด้านหรือยังนะ'
+  };
+}, 6, 'four');
+
+function playHTML() {
+  if (!make) make = newMake();
+  return `
+    <section class="card">
+      <div class="section-head"><h2>ล้อมรั้วรอบลาน</h2><p>1 ช่องยาว 1 เมตร ทำได้หลายแบบ ขอแค่ใช้รั้วพอดี</p></div>
+      <div id="make">${makeHTML()}</div>
+    </section>
+    <section class="card" style="margin-top:18px">
+      <div class="section-head"><h2>รอบรูปยาวเท่าไร</h2><p>รูปบอกแค่ 2 ด้าน คิดให้ครบ 4 ด้านนะ</p></div>
+      <div id="race">${race.html()}</div>
+    </section>`;
+}
+function playClick(e) {
+  if (race.click(e)) return;
+  const s = e.target.closest('[data-size-step]');
+  if (s) { if (make.ok) return; make[s.dataset.sizeStep] += +s.dataset.by; make.msg = ''; sfx.tap(); drawMake(); return; }
+  const a = e.target.closest('[data-act]');
+  if (!a) return;
+  if (a.dataset.act === 'make-check') makeCheck();
+  if (a.dataset.act === 'make-again') { make = newMake(); sfx.tap(); drawMake(); }
+}
+
+/* ---------- 3. quiz ---------- */
+const unit = () => pick([[CM, 'ซม.'], [M, 'ม.']]);
+function qA() {
+  const [w, l] = sizes(3, 15, 6, 25), [u, s] = unit(), p = perim(w, l);
+  return {
+    ask: `${NAME.re}นี้มีความยาวรอบรูปเท่าไร`,
+    pic: rect(Math.min(l, w * 3), w, { sides: [`${l} ${s}`, `${w} ${s}`], fill: 'blue' }),
+    opts: numOpts(p, [w + l, 2 * l + w, w * l], u),
+    explain: `2 × (${w} + ${l}) = 2 × ${w + l} = ${p} ${u}`,
+    after: rect(Math.min(l, w * 3), w, { sides: [`${l} ${s}`, `${w} ${s}`, `${l} ${s}`, `${w} ${s}`], hot: [0, 1, 2, 3] }),
+    review: `กว้าง ${w} ยาว ${l} → 2 × (${w} + ${l}) = ${p} ${u}`
+  };
+}
+function qB() {
+  const a = ri(3, 25), [u, s] = unit(), p = 4 * a;
+  return {
+    ask: `${NAME.sq}นี้มีความยาวรอบรูปเท่าไร`,
+    pic: rect(4, 4, { right: true, ticks: true, sides: [`${a} ${s}`] }),
+    opts: numOpts(p, [a * 2, a * 3, a + 4], u),
+    explain: `จัตุรัสมี 4 ด้านเท่ากัน 4 × ${a} = ${p} ${u}`,
+    review: `จัตุรัสด้าน ${a} → 4 × ${a} = ${p} ${u}`
+  };
+}
+function qC() {
+  const [u, s] = unit();
+  if (Math.random() < .5) {
+    const a = ri(3, 25), p = 4 * a;
+    return {
+      ask: `${NAME.sq}มีความยาวรอบรูป ${p} ${u} แต่ละด้านยาวเท่าไร`, pic: rect(4, 4, { ticks: true, right: true, sides: ['?'], hot: [0] }),
+      opts: numOpts(a, [p / 2, p - 4, p * 4], u),
+      explain: `มี 4 ด้านเท่ากัน จึงเอา ${p} ÷ 4 = ${a} ${u}`, review: `รอบรูป ${p} → ${p} ÷ 4 = ${a} ${u}`
+    };
+  }
+  const [w, l] = sizes(3, 12, 6, 20), p = perim(w, l);
+  return {
+    ask: `${NAME.re}มีความยาวรอบรูป ${p} ${u} ยาว ${l} ${u} กว้างเท่าไร`,
+    pic: rect(6, 4, { sides: [`${l} ${s}`, '?'], hot: [1], fill: 'blue' }),
+    opts: numOpts(w, [p - l, p / 2, p - 2 * l], u),
+    explain: `ครึ่งรอบ คือ ${p} ÷ 2 = ${p / 2} แล้วลบด้านยาว ${p / 2} − ${l} = ${w} ${u}`,
+    review: `${p} ÷ 2 − ${l} = ${w} ${u}`
+  };
+}
+function qD() {
+  if (Math.random() < .5) {
+    const [w, l] = sizes(5, 9, 6, 12);
+    return {
+      ask: `ข้อใดใช้หาความยาวรอบรูปของรูปนี้ได้ถูกต้อง`, pic: rect(l, w, { sides: [`${l} ซม.`, `${w} ซม.`], fill: 'blue' }),
+      opts: shuffle([`2 × (${w} + ${l})`, `${w} + ${l}`, `${w} × ${l}`, `4 × ${l}`].map((s, i) => ({ html: txt(s), ok: i === 0 }))),
+      explain: `กว้าง + ยาว ได้แค่ครึ่งรอบ ต้องคูณ 2: 2 × (${w} + ${l}) = ${perim(w, l)} เซนติเมตร`, review: `กว้าง ${w} ยาว ${l} → 2 × (${w} + ${l})`
+    };
+  }
+  // which of two goes further round
+  let a, w, l; do { a = ri(4, 9); [w, l] = sizes(2, 7, 6, 12); } while (4 * a === perim(w, l) && Math.random() < .6);
+  const p = 4 * a, r = perim(w, l), k = Math.min(130 / Math.max(a, l), 110 / Math.max(a, w));
+  return {
+    ask: 'รูปใดมีความยาวรอบรูปมากกว่า',
+    pic: `<div class="pair">${rect(a, a, { k, sides: [`${a} ซม.`, `${a} ซม.`] })}${rect(l, w, { k, sides: [`${l} ซม.`, `${w} ซม.`], fill: 'blue' })}</div>`,
+    opts: [['จัตุรัส', p > r], ['ผืนผ้า', p < r], ['เท่ากัน', p === r]].map(([s, ok]) => ({ html: txt(s), ok })),
+    explain: `จัตุรัส 4 × ${a} = ${p} เซนติเมตร ผืนผ้า 2 × (${w} + ${l}) = ${r} เซนติเมตร`,
+    review: `จัตุรัส ${p} กับ ผืนผ้า ${r} → ${p > r ? 'จัตุรัสมากกว่า' : p < r ? 'ผืนผ้ามากกว่า' : 'เท่ากัน'}`
+  };
+}
+
+L.lesson({
+  id: 'math-p4/9.3',
+  story: STORY,
+  play: { render: playHTML, onClick: playClick },
+  quiz: () => fresh(() => shuffle([qA(), qA(), qB(), qB(), qC(), qC(), qD(), qD(), ...shuffle([qA, qB, qC, qD]).slice(0, 2).map(q => q())]))
+});
+})();
+</script>
+</body>
+</html>

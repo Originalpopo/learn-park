@@ -77,6 +77,7 @@
 <div class="app" id="app"></div>
 
 <script src="../../shared/core.js"></script>
+<script src="ch6.js"></script>
 <script>
 (() => {
 const { frac, fade, pie, piesSeg, ri, pick, shuffle, sfx, addExp, ava, G, B, O } = L;
@@ -353,72 +354,64 @@ function playClick(e) {
 }
 
 /* ---------- 3. quiz ---------- */
-const ansOpts = p => shuffle([{ html: fx(low(p.r)), ok: true }, ...wrongs(p).slice(0, 3).map(x => ({ html: fx(x), ok: false }))]);
-// pictures, same bottom
-function qA() {
-  const p = problem({ same: true, maxOver: 1 });
-  const pic = p.op === '+' ? cakes(p.L, [[p.A[0], G], [p.Bv[0], B]]) : cakes(p.L, [[p.r[0], G], [p.Bv[0], 'ate']]);
+const { round, choices, told, eqs, blank } = L, { fOpts, two, sumWrong, conv, ans, tail, over, family, num } = F6;
+const opx = s => `<span class="op">${s}</span>`;
+const shape = p => p.D <= 12 ? `<div class="pair">${cakes(p.D, [[p.A, G]], { cls: 'sm' })}${cakes(p.D, [[p.B, B]], { cls: 'sm' })}</div>` : '';
+function sum(sign, h) {
+  const p = two({ op: sign, max: h ? 30 : 12, min: h ? 14 : 0 });
   return {
-    ask: `${sumHTML(p)} = ?`,
-    pic: `<div class="fig">${pic}</div>`,
-    opts: ansOpts(p),
-    explain: how(p),
-    review: `${sumHTML(p)} = ${showAns(p.r)}`
+    ask: `${f(p.a)}${opx(sign)}${f(p.b)}${opx('=')}?`, pic: '', opts: fOpts(low(p.r), sumWrong(p, sign), fx),
+    explain: `ทำตัวส่วนให้เท่ากันก่อน: ${conv(p)} แล้ว${sign === '+' ? 'บวก' : 'ลบ'}ตัวเศษ ${p.A} ${sign} ${p.B} = ${p.r[0]} ได้ ${f(p.r)}` + tail(...p.r),
+    after: shape(p), review: `${f(p.a)} ${sign} ${f(p.b)} = ${ans(p.r)}`
   };
 }
-// no picture, same bottom (the answer may be more than 1)
-function qB() {
-  const p = problem({ same: true });
+const qA = h => sum('+', h);
+const qB = h => sum('−', h);
+// three numbers in one sum
+function qC(h = 1) {
+  let xs, D, t, r, s; do { do { xs = family(3, { bottoms: h ? 3 : 2, spread: .8 }); D = Math.max(...xs.map(x => x[1])); } while (!h && D > 12); t = xs.map(x => over(x, D)[0]); s = pick([1, -1]); r = t[0] + t[1] * s + t[2] * (s > 0 ? -1 : 1); } while (r <= 0 || (s < 0 && t[0] <= t[1]));
+  const [o1, o2] = s > 0 ? ['+', '−'] : ['−', '+'];
   return {
-    ask: `${sumHTML(p)} = ?`,
-    pic: '',
-    opts: ansOpts(p),
-    explain: how(p),
-    after: `<div class="pair">${cakes(p.L, [[p.A[0], G]], { cls: 'sm' })}${cakes(p.L, [[p.Bv[0], B]], { cls: 'sm' })}</div>`,
-    review: `${sumHTML(p)} = ${showAns(p.r)}`
+    ask: `${f(xs[0])}${opx(o1)}${f(xs[1])}${opx(o2)}${f(xs[2])}${opx('=')}?`, pic: '',
+    opts: fOpts(low([r, D]), shuffle([[t[0] + t[1] * s, D], [t[0] + t[1] + t[2], D], [r + 1, D], [r - 1, D]]).concat([[r + 2, D], [r + 3, D]]).filter(x => x[0] > 0).map(low), fx),
+    explain: `ทำตัวส่วนเป็น ${D} ทั้งหมด: ${xs.map((x, i) => frac(t[i], D)).join(' ')} แล้ว ${t[0]} ${o1} ${t[1]} ${o2} ${t[2]} = ${r} ได้ ${frac(r, D)}` + tail(r, D),
+    review: `${f(xs[0])} ${o1} ${f(xs[1])} ${o2} ${f(xs[2])} = ${ans([r, D])}`
   };
 }
-// bottoms differ (one a multiple of the other)
-function qC() {
-  const p = problem({ same: false });
-  return {
-    ask: `${sumHTML(p)} = ?`,
-    pic: '',
-    opts: ansOpts(p),
-    explain: how(p),
-    after: `<div class="pair">${cakes(p.L, [[p.A[0], G]], { cls: 'sm' })}${cakes(p.L, [[p.Bv[0], B]], { cls: 'sm' })}</div>`,
-    review: `${sumHTML(p)} = ${showAns(p.r)}`
-  };
-}
-// the missing top: a/d ± ?/d = c/d, or 1 − a/d
-function qD() {
-  if (Math.random() < .35) {
-    const d = ri(3, 10), n = ri(1, d - 1), r = d - n;
-    const wrong = [...new Set([r + 1, r - 1, n, d, d + n, r + 2, r + 3])].filter(x => x > 0 && x !== r);
+// a missing fraction, or a whole number take away a fraction
+function qD(h = 1) {
+  if (Math.random() < .4) {
+    const w = h ? ri(4, 9) : ri(2, 4), d = h ? ri(6, 12) : ri(3, 8), n = ri(1, d - 1), r = [w * d - n, d];
     return {
-      ask: `1 − ${frac(n, d)} = ${frac('?', d)}`,
-      pic: '',
-      opts: shuffle([{ html: `<span class="num">${r}</span>`, ok: true }, ...wrong.slice(0, 3).map(x => ({ html: `<span class="num">${x}</span>`, ok: false }))]),
-      explain: `1 ก้อน = ${frac(d, d)} แล้ว ${frac(d, d)} − ${frac(n, d)} = ${frac(r, d)} (${d} − ${n} = ${r})`,
-      review: `1 − ${frac(n, d)} = ${frac(r, d)}`
+      ask: `${num(w)}${opx('−')}${frac(n, d)}${opx('=')}?`, pic: '', opts: fOpts(low(r), shuffle([[d - n, d], [(w - 1) * d - n, d], [w * d + n, d], [r[0] + 1, d], [r[0] - 1, d]]).filter(x => x[0] > 0).map(low), fx),
+      explain: `${w} = ${frac(w * d, d)} แล้ว ${w * d} − ${n} = ${r[0]} ได้ ${f(r)}` + tail(r[0], d), review: `${w} − ${frac(n, d)} = ${ans(r)}`
     };
   }
-  const p = problem({ same: true }), d = p.L, [x, y, z] = [p.A[0], p.Bv[0], p.r[0]];
-  const wrong = [...new Set([z, x, y + 1, y - 1, p.op === '+' ? x + z : Math.abs(x - z) + 1, y + 2, y + 3, y + 4])].filter(v => v > 0 && v !== y);
+  const p = two({ op: '−', max: h ? 30 : 12 });   // b + ? = a
   return {
-    ask: `${frac(x, d)}<span class="op">${p.op}</span>${frac('?', d)}<span class="op">=</span>${frac(z, d)}`,
-    pic: '',
-    opts: shuffle([{ html: `<span class="num">${y}</span>`, ok: true }, ...wrong.slice(0, 3).map(v => ({ html: `<span class="num">${v}</span>`, ok: false }))]),
-    explain: p.op === '+' ? `${x} + ? = ${z} ดังนั้น ? = ${z} − ${x} = ${y}` : `${x} − ? = ${z} ดังนั้น ? = ${x} − ${z} = ${y}`,
-    review: `${frac(x, d)} ${p.op} ${frac(y, d)} = ${frac(z, d)}`
+    ask: `${f(p.b)}${opx('+')}${blank}${opx('=')}${f(p.a)}`, pic: '', opts: fOpts(low(p.r), sumWrong(p, '−'), fx),
+    explain: `หาจำนวนที่หายไปด้วยการลบ ${f(p.a)} − ${f(p.b)} : ${conv(p)} ได้ ${p.A} − ${p.B} = ${p.r[0]} คือ ${f(p.r)}` + tail(...p.r),
+    review: `${f(p.b)} + ${fx(low(p.r))} = ${f(p.a)}`
   };
 }
+// two steps in words: 1 whole, used twice, what is left
+function qE(h = 1) {
+  let p; do { p = two({ max: h ? 30 : 16 }); } while (p.A + p.B >= p.D);
+  const r = [p.D - p.A - p.B, p.D], t = pick([['มีเค้ก 1 ก้อน ขุนกินไป', 'ก้อน ใบบัวกินไป', 'ก้อน เหลือเค้กกี่ก้อน'], ['มีเชือกยาว 1 เมตร ตัดไปใช้ครั้งแรก', 'เมตร ครั้งที่สอง', 'เมตร เหลือเชือกกี่เมตร'], ['มีน้ำ 1 ลิตร ดื่มตอนเช้า', 'ลิตร ตอนเย็น', 'ลิตร เหลือน้ำกี่ลิตร']]);
+  return {
+    ask: told(`${t[0]} ${f(p.a)} ${t[1]} ${f(p.b)} ${t[2]}`), pic: '',
+    opts: fOpts(low(r), shuffle([[p.A + p.B, p.D], [p.D - p.A, p.D], [p.D - p.B, p.D], [r[0] + 1, p.D]]).concat([[r[0] + 2, p.D], [r[0] + 3, p.D], [r[0] - 1, p.D], [1, p.D], [p.D - 1, p.D], [r[0], p.D + 1]]).filter(x => x[0] > 0).map(low), fx),
+    explain: `ใช้ไปรวมกัน ${conv(p)} ได้ ${frac(p.A + p.B, p.D)} แล้ว ${frac(p.D, p.D)} − ${frac(p.A + p.B, p.D)} = ${f(r)}` + (low(r)[1] !== p.D ? ` = ${f(low(r))}` : ''),
+    review: `1 − ${f(p.a)} − ${f(p.b)} = ${fx(low(r))}`
+  };
+}
+// easy to hard: qA, qB, qD, qC, qE
 
 L.lesson({
   id: 'math-p4/6.7',
   story: STORY,
   play: { render: playHTML, onClick: playClick },
-  quiz: () => shuffle([qA(), qA(), qB(), qB(), qC(), qC(), qD(), qD(), ...shuffle([qA, qB, qC, qD]).slice(0, 2).map(q => q())])
+  quiz: () => round(qA, qB, qD, qC, qE)
 });
 })();
 </script>

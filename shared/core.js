@@ -96,6 +96,41 @@ const isOpen = id => { const i = ORDER.indexOf(id); return i <= 0 || best(ORDER[
 const nextId = id => ORDER[ORDER.indexOf(id) + 1] || null;
 const prevId = id => ORDER[ORDER.indexOf(id) - 1] || null;
 
+/* ---------- no question comes back ----------
+   Every question a child has been shown is remembered per lesson (store.lessons[id].seen), so starting over to get a clean
+   round never brings back a question whose answer was just seen. What counts as the same question: its `key`, or else its
+   `review` line, without the children's names (the same sum about another child is still the same question). */
+const SEEN_MAX = 1500;
+function qKey(q) {
+  const s = String(q.key || q.review).replace(/<[^>]+>/g, ' ').replace(/ขุน|ใบบัว|ต้นกล้า|แก้วตา/g, '').replace(/\s+/g, ' ').trim();
+  let h = 0x811c9dc5;
+  for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 0x01000193) >>> 0;
+  return h.toString(36);
+}
+function markSeen(id, key) {
+  const l = store.lessons[id] || (store.lessons[id] = {});
+  l.seen = (l.seen || []).filter(k => k !== key).concat(key).slice(-SEEN_MAX);
+  save();
+}
+// makers: one function per question. Each is asked again until it gives a question that is new to the child and to this round;
+// if a maker has truly run out, the question seen longest ago is used.
+function drawQuiz(id, makers) {
+  const seen = new Map(((store.lessons[id] || {}).seen || []).map((k, i) => [k, i])), used = new Set();
+  return makers.map(make => {
+    if (typeof make !== 'function') { make.id = qKey(make); return make; }   // chapters 7-9 still hand over finished questions
+    let old = null, at = Infinity, q;
+    for (let t = 0; t < 200; t++) {
+      q = make(); q.id = qKey(q);
+      if (used.has(q.id)) continue;
+      if (!seen.has(q.id)) { old = q; break; }
+      if (seen.get(q.id) < at) { old = q; at = seen.get(q.id); }
+    }
+    q = old || q;
+    used.add(q.id);
+    return q;
+  });
+}
+
 /* ---------- sound ---------- */
 let ac = null;
 function tone(freqs) {
@@ -129,6 +164,26 @@ const starsFor = (score, total = 10) => score >= total ? 3 : score >= Math.ceil(
 function frac(n, d, o = {}) {
   return `<span class="frac ${o.cls || ''}"${o.color ? ` style="color:${o.color}"` : ''}><b${o.nc ? ` style="color:${o.nc}"` : ''}>${n}</b><i>${d}</i></span>`;
 }
+/* ---------- quiz building blocks ---------- */
+/* a round of 10, easy to hard. Kinds are given from the easiest to the hardest; each is a function of h: 0 = the warm-up size,
+   1 = the hard size. Two of each kind (5 kinds), or 4 kinds with one more hard question from the two hardest. */
+function round(...kinds) {
+  const [a, b, c, d, e] = kinds;
+  const slots = e ? [[a, 0], [b, 0], [a, 1], [c, 0], [b, 1], [d, 0], [c, 1], [e, 0], [d, 1], [e, 1]]
+    : [[a, 0], [b, 0], [a, 1], [c, 0], [b, 1], [d, 0], [c, 1], [c, 1], [d, 1], [d, 1]];
+  return slots.map(([kind, h]) => () => kind(h));
+}
+// the right answer and the first 3 wrong ones that differ from it and from each other (key: what makes two answers the same)
+function choices(right, wrong, show, key = x => [].concat(x).join('/')) {
+  const seen = new Set([key(right)]), out = [];
+  for (const w of wrong) { const k = key(w); if (out.length >= 3 || seen.has(k)) continue; seen.add(k); out.push(w); }
+  return shuffle([{ html: show(right), ok: true }, ...out.map(w => ({ html: show(w), ok: false }))]);
+}
+// a question told in words (left-aligned, body font), and an answer that is a whole line of numbers and signs
+const told = s => `<div class="qtext">${s}</div>`;
+const eqs = s => `<span class="eqs">${s}</span>`;
+const blank = '<span class="blank"></span>';
+
 const fade = (html, d) => `<span class="fade" style="--d:${d}s">${html}</span>`;
 const ava = (initial, color) => `<span class="ava" style="background:${color}">${initial}</span>`;
 
@@ -237,8 +292,9 @@ function wireChips(openAfter = 400) {
 }
 
 /* ---------- lesson shell ----------
-   L.lesson({ id, home, story: [{vis, say}], play: {render, onClick}, quiz: () => [question] })
-   question: { ask, pic, opts: [{html, ok}], explain, after?, review }
+   L.lesson({ id, home, story: [{vis, say}], play: {render, onClick}, quiz: () => [maker] })
+   maker: () => question. The shell draws from each maker until the question is new to the child (see drawQuiz).
+   question: { ask, pic, opts: [{html, ok}], explain, after?, review, key? }
    A chapter's last stop (topic.exam, the โจทย์ปัญหา test over the whole chapter) has no story or play:
    L.lesson({ id, exam: { intro }, quiz }) shows a start card, then the questions. */
 function lesson(cfg) {
@@ -303,7 +359,7 @@ function lesson(cfg) {
       </div>`;
   }
 
-  const newQuiz = () => ({ qs: cfg.quiz(), i: 0, score: 0, picked: null, marks: [], done: false, unlockedNow: false });
+  const newQuiz = () => ({ qs: drawQuiz(cfg.id, cfg.quiz()), i: 0, score: 0, picked: null, marks: [], done: false, unlockedNow: false });
   // after the quiz: the way on to the next lesson (back on the map, where it plays its unlock if this quiz just opened it)
   function nextStep() {
     const nid = nextId(cfg.id), nx = nid && findLesson(nid);
@@ -335,6 +391,7 @@ function lesson(cfg) {
       return;
     }
     const q = z.qs[z.i], picked = z.picked;
+    if (!q.shown) { q.shown = true; markSeen(cfg.id, q.id); }   // seen counts from the moment it is on screen, answered or not
     const dots = z.qs.map((_, i) => `<span class="qdot ${i < z.marks.length ? (z.marks[i] ? 'ok' : 'no') : i === z.i ? 'now' : ''}"></span>`).join('');
     let fb = '';
     if (picked != null) {
@@ -577,6 +634,7 @@ return {
   store, save, addExp, best, setBest, PASS, isOpen, nextId, prevId,
   sfx, ri, pick, shuffle, G, B, O, Y, STAR, starsFor,
   frac, fade, ava, pie, piesSeg,
+  round, choices, told, eqs, blank, drawQuiz, qKey,
   chipsHTML, wireChips, lesson
 };
 })();

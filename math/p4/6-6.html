@@ -68,6 +68,7 @@
 <div class="app" id="app"></div>
 
 <script src="../../shared/core.js"></script>
+<script src="ch6.js"></script>
 <script>
 (() => {
 const { frac, fade, pie, ri, pick, shuffle, sfx, addExp, ava, G, B, O } = L;
@@ -365,65 +366,71 @@ function playClick(e) {
 }
 
 /* ---------- 3. quiz ---------- */
-const signOpts = s => [1, -1, 0].map(v => ({ html: SIGN[v], ok: v === s }));
-// pictures of two cakes, pick the sign
-function qA() {
-  const [a, b] = pair(pick(['sameD', 'sameN']));
-  const s = cmp(a, b);
+const { round, choices, told, eqs, blank } = L, { num, val, nOpts, lowFrac } = F6;
+const near = (n, o) => F6.family(n, o);
+const bring = (xs, D) => xs.map(x => x[1] === D ? f(x) : `${f(x)} = ${f(over(x, D))}`).join(' , ');
+const topD = xs => Math.max(...xs.map(x => x[1]));
+// four comparisons, one of them true
+function qA(h = 1) {
+  const one = () => {
+    if (Math.random() < .25) { const [n, d] = lowFrac(2, 6), k = ri(2, 4); return shuffle([[n, d], [n * k, d * k]]); }
+    if (Math.random() < .3) { const n = ri(2, 7), [c, d] = shuffle([8, 9, 10, 11, 12, 13, 15]).slice(0, 2); return [[n, c], [n, d]]; }
+    return near(2, { bottoms: 2, spread: h ? .15 : .4 });
+  };
+  const ps = [], has = new Set();
+  while (ps.length < 4) { const p = one(), k = p.map(String).sort().join(' '); if (!has.has(k)) { has.add(k); ps.push(p); } }
+  const show = ([a, b], s) => eqs(`${f(a)} <b>${SIGN[s]}</b> ${f(b)}`);
+  const list = ps.map((p, i) => { const s = cmp(...p); return { p, s: i === 0 ? s : pick([1, -1, 0].filter(x => x !== s)) }; }), [a, b] = ps[0];
+  return { ask: 'ข้อใด<mark>ถูกต้อง</mark>', pic: '', opts: shuffle(list.map((x, i) => ({ html: show(x.p, x.s), ok: i === 0 }))), explain: why(a, b), review: `${f(a)} ${SIGN[cmp(a, b)]} ${f(b)}` };
+}
+// the biggest or smallest top that keeps it true
+function qB(h = 1) {
+  let n, d, k; do { [n, d] = h ? lowFrac(5, 9) : lowFrac(2, 6); k = ri(2, 6); } while (d * k > (h ? 48 : 24) || n * k < 3);
+  const D = d * k, less = Math.random() < .5, right = n * k + (less ? -1 : 1);
   return {
-    ask: `${f(a)}<span class="sign">?</span>${f(b)} ใส่เครื่องหมายใด`,
-    pic: `<div class="pair">${cake(...a, { cls: 'sm' })}${cake(...b, { cls: 'sm', col: B })}</div>`,
-    opts: signOpts(s),
-    explain: why(a, b),
-    review: `${f(a)} ${SIGN[s]} ${f(b)}`
+    ask: told(`${frac(blank, D)} <b>${less ? '&lt;' : '&gt;'}</b> ${frac(n, d)} จำนวนนับที่<mark>${less ? 'มากที่สุด' : 'น้อยที่สุด'}</mark>ที่ใส่ใน ${blank} ได้คือจำนวนใด`), pic: '',
+    opts: nOpts(right, shuffle([n * k, right + (less ? -1 : 1), n, right + (less ? 2 : -2)])),
+    explain: `ทำตัวส่วนเป็น ${D}: ${frac(n, d)} = ${frac(n * k, D)} ตัวเศษต้อง${less ? 'น้อยกว่า' : 'มากกว่า'} ${n * k} จำนวนที่${less ? 'มาก' : 'น้อย'}ที่สุดคือ <b>${right}</b>`,
+    review: `${frac(right, D)} ${less ? '&lt;' : '&gt;'} ${frac(n, d)} = ${frac(n * k, D)}`
   };
 }
-// no picture, bottoms differ (sometimes equal values)
-function qB() {
-  const [a, b] = pair(Math.random() < .25 ? 'eq' : 'mult');
-  const s = cmp(a, b);
+function qC(h = 1) {
+  const xs = near(4, { spread: h ? .4 : .8 }), big = Math.random() < .5, D = topD(xs), r = sorted(xs, big)[0];
   return {
-    ask: `${f(a)}<span class="sign">?</span>${f(b)} ใส่เครื่องหมายใด`,
-    pic: '',
-    opts: signOpts(s),
-    explain: why(a, b),
-    after: `<div class="pair">${cake(...a, { cls: 'sm' })}${cake(...b, { cls: 'sm', col: B })}</div>`,
-    review: `${f(a)} ${SIGN[s]} ${f(b)}`
+    ask: `ข้อใด<mark>${big ? 'มากที่สุด' : 'น้อยที่สุด'}</mark>`, pic: '', opts: shuffle(xs.map(x => ({ html: f(x), ok: x === r }))),
+    explain: `ทำตัวส่วนเป็น ${D} ทั้งหมด: ${bring(xs, D)} ${big ? 'มากที่สุด' : 'น้อยที่สุด'}คือ ${f(r)}`,
+    review: `${sorted(xs, true).map(f).join(' &gt; ')}`, key: `${big} ${sorted(xs, true).join(' ')}`
   };
 }
-// biggest / smallest of four
-function qC() {
-  const xs = family(4), big = Math.random() < .5, L = Math.max(...xs.map(x => x[1]));
-  const right = sorted(xs, big)[0];
+function qD(h = 1) {
+  const xs = near(3, { spread: h ? .25 : .6, bottoms: h ? 3 : 2 }), down = Math.random() < .5, D = topD(xs), good = sorted(xs, down), [p, q, r] = good;
+  const show = x => `<span class="line">${ordLine(x, down)}</span>`;
   return {
-    ask: `ข้อใด<mark>${big ? 'มากที่สุด' : 'น้อยที่สุด'}</mark>`,
-    pic: '',
-    opts: shuffle(xs.map(x => ({ html: f(x), ok: x === right }))),
-    explain: `ทำตัวส่วนเป็น ${L} ทั้งหมด: ${xs.map(x => f(over(x, L))).join(' ')} ตัวเศษ${big ? 'มาก' : 'น้อย'}ที่สุดคือ ${f(over(right, L))} = ${f(right)}`,
-    review: `${big ? 'มากที่สุด' : 'น้อยที่สุด'} คือ ${f(right)}`
+    ask: `เรียง ${xs.map(f).join(' ')} จาก<mark>${down ? 'มากไปน้อย' : 'น้อยไปมาก'}</mark>`, pic: '',
+    opts: shuffle([{ html: show(good), ok: true }, ...shuffle([[r, q, p], [q, p, r], [p, r, q], [q, r, p], [r, p, q]]).slice(0, 3).map(x => ({ html: show(x), ok: false }))]),
+    explain: `ทำตัวส่วนเป็น ${D}: ${bring(xs, D)} เรียงตามตัวเศษได้ ${ordLine(good, down)}`, review: ordLine(good, down)
   };
 }
-// which order is right
-function qD() {
-  const xs = family(3), down = Math.random() < .5, L = Math.max(...xs.map(x => x[1]));
-  const good = sorted(xs, down), [p, q, r] = good;
-  const wrongs = [[r, q, p], [q, p, r], [p, r, q], [q, r, p], [r, p, q]];
-  const opts = [{ x: good, ok: true }];
-  for (const w of shuffle(wrongs)) { if (opts.length >= 4) break; opts.push({ x: w, ok: false }); }
-  return {
-    ask: `เรียง ${xs.map(f).join(' ')} จาก<mark>${down ? 'มากไปน้อย' : 'น้อยไปมาก'}</mark>`,
-    pic: '',
-    opts: shuffle(opts.map(o => ({ html: `<span class="line">${ordLine(o.x, down)}</span>`, ok: o.ok }))),
-    explain: `ทำตัวส่วนเป็น ${L}: ${xs.map(x => f(over(x, L))).join(' ')} เรียงตามตัวเศษได้ ${ordLine(good, down)}`,
-    review: ordLine(good, down)
-  };
+// which one lies between two fractions
+function qE(h = 1) {
+  for (;;) {
+    const xs = sorted(near(5, { spread: h ? .6 : .9, bottoms: 3 }), false), i = ri(0, 2), lo = xs[i], hi = xs[i + 2], r = xs[i + 1], out = xs.filter(x => ![lo, hi, r].includes(x)), D = topD(xs);
+    const third = pick([over(hi, D)[0] + 1, over(lo, D)[0] - 1].filter(n => n > 0 && n < D && !xs.some(x => over(x, D)[0] === n)));
+    if (!third) continue;
+    const all = [r, ...out, [third, D]];
+    return {
+      ask: told(`ข้อใด<b>มากกว่า</b> ${f(lo)} แต่<b>น้อยกว่า</b> ${f(hi)}`), pic: '', opts: shuffle(all.map((x, j) => ({ html: f(x), ok: j === 0 }))),
+      explain: `ทำตัวส่วนเป็น ${D}: ${bring([lo, hi], D)} ส่วน ${bring([r], D)} อยู่ระหว่างสองจำนวนนี้`, review: `${f(lo)} &lt; ${f(r)} &lt; ${f(hi)}`
+    };
+  }
 }
+// easy to hard: qA, qB, qC, qD, qE
 
 L.lesson({
   id: 'math-p4/6.6',
   story: STORY,
   play: { render: playHTML, onClick: playClick },
-  quiz: () => shuffle([qA(), qA(), qB(), qB(), qC(), qC(), qD(), qD(), ...shuffle([qA, qB, qC, qD]).slice(0, 2).map(q => q())])
+  quiz: () => round(qA, qB, qC, qD, qE)
 });
 })();
 </script>

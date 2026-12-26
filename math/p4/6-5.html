@@ -71,6 +71,7 @@
 <div class="app" id="app"></div>
 
 <script src="../../shared/core.js"></script>
+<script src="ch6.js"></script>
 <script>
 (() => {
 const { frac, fade, pie, ri, pick, shuffle, sfx, addExp, G } = L;
@@ -334,83 +335,66 @@ function playClick(e) {
 }
 
 /* ---------- 3. quiz ---------- */
-function dedupe(list) { const seen = new Set(); return list.filter(x => { const k = [].concat(x).join('/'); return seen.has(k) ? false : seen.add(k); }); }
-function opts(right, wrong, show) {
-  const rk = [].concat(right).join('/');
-  return shuffle([{ html: show(right), ok: true }, ...dedupe(wrong).filter(x => [].concat(x).join('/') !== rk).slice(0, 3).map(x => ({ html: show(x), ok: false }))]);
-}
-const num = x => `<span class="num">${x}</span>`;
-const walk = (N, D) => steps(N, D).map(([a, b]) => frac(a, b)).join(' = ');
-// wrong answers for "N/D in lowest terms": stopped too early, the big one itself, only one part divided, off by one
-function lowWrong({ n, d, N, D }) {
-  const mid = steps(N, D).slice(1, -1);
-  return [...mid, [N, D], [n, D], [N, d], [n + 1, d], [n, d + 1], [d, n], [n + 1, d + 1]]
-    .filter(([a, b]) => a > 0 && b > 1 && !(a * d === b * n && lowest(a, b)));
-}
-// picture → lowest terms
-function qA() {
-  const m = lowSet({ maxD: 12, ks: [2, 3, 4] });
+const { round, choices, told, eqs, blank } = L, { f, num, val, fOpts, nOpts, lowFrac, walk } = F6;
+// wrong answers for "in lowest terms": stopped too early, one part divided only, near misses (never the right value in lowest terms)
+const lowOpts = (N, D) => {
+  const r = F6.low([N, D]), mid = F6.steps(N, D).slice(1, -1).reverse(), [n, d] = r;
+  const bad = [...mid.slice(0, 1), ...shuffle([[n + 1, d], [n, d + 1], [n - 1, d], [n + 1, d + 1], [N / 2, d], [d - n, d]])];
+  return choices(r, bad.filter(([a, b]) => a > 0 && b > 1 && Number.isInteger(a) && (mid.some(m => m[0] === a && m[1] === b) || a * d !== b * n)), f);
+};
+const bigSet = (a, b, ks, maxD) => { for (;;) { const [n, d] = lowFrac(a, b), k = pick(ks); if (d * k <= maxD) return { n, d, k, N: n * k, D: d * k }; } };
+function qA(h = 1) {   // hard: the part that is not painted
+  const m = bigSet(2, 6, [2, 3, 4, 5, 6], 12);
   return {
-    ask: `ภาพนี้คือ ${frac(m.N, m.D)} ก้อน เขียนเป็นเศษส่วนอย่างต่ำได้เท่าใด`,
-    pic: cake(m.N, m.D),
-    opts: opts([m.n, m.d], lowWrong(m), x => frac(...x)),
-    explain: `หารทั้งบนและล่างด้วย ${m.k}: ${frac(m.N, m.D)} = ${frac(m.n, m.d)} แล้ว ${m.n} กับ ${m.d} หารต่อไม่ได้`,
-    after: `<div class="pair">${cake(m.N, m.D, { cls: 'sm' })}${cake(m.n, m.d, { cls: 'sm' })}</div>`,
-    review: `${walk(m.N, m.D)}`
+    ask: h ? 'ส่วนที่<mark>ไม่ได้ระบายสี</mark> เขียนเป็นเศษส่วนอย่างต่ำได้เท่าใด' : 'ส่วนที่ระบายสี เขียนเป็น<mark>เศษส่วนอย่างต่ำ</mark>ได้เท่าใด', pic: cake(h ? m.D - m.N : m.N, m.D), opts: lowOpts(m.N, m.D),
+    explain: `${h ? 'ไม่ได้ระบาย' : 'ระบาย'} ${m.N} จาก ${m.D} ชิ้น: ${walk(m.N, m.D)}`, review: `ภาพ${h ? 'ส่วนที่ไม่ได้ระบาย' : 'ส่วนที่ระบาย'} ${walk(m.N, m.D)}`
   };
 }
-// which one is (or is not) in lowest terms
-function qB() {
-  const wantLow = Math.random() < .6, seen = new Set();
-  const make = low => {
-    let f;
-    do { const m = lowSet({ maxd: 9, maxD: 20, ks: [2, 3, 4, 5] }); f = low ? [m.n, m.d] : [m.N, m.D]; } while (seen.has(f.join('/')) || (low && f[1] < 3));
-    seen.add(f.join('/')); return f;
-  };
-  const right = make(wantLow), others = [make(!wantLow), make(!wantLow), make(!wantLow)];
-  const [n, d] = right;
-  const explain = wantLow
-    ? `${frac(n, d)} ไม่มีจำนวนใดหารทั้ง ${n} และ ${d} ได้ลงตัว ข้ออื่นยังย่อได้ เช่น ${walk(...others[0])}`
-    : `${frac(n, d)} ยังมี ${commonDivs(n, d)[0]} หารทั้ง ${n} และ ${d} ได้ลงตัว ย่อได้ ${walk(n, d)}`;
+// which is (is not) in lowest terms, with numbers that look alike
+function qB(h = 1) {
+  const wantLow = Math.random() < .5, seen = new Set();
+  const make = isLow => { for (;;) { const d = pick(h ? [15, 21, 22, 25, 26, 27, 28, 33, 34, 35, 39] : [8, 9, 10, 12, 14, 15, 16, 18, 20, 21]), n = ri(4, d - 1), g = gcd(n, d), k = n + '/' + d; if ((g === 1) === isLow && !seen.has(k) && !seen.has(d)) { seen.add(k); seen.add(d); return [n, d]; } } };
+  const list = [make(wantLow), make(!wantLow), make(!wantLow), make(!wantLow)], r = list[0];
+  const cut = x => `${f(x)} (÷ ${gcd(...x)})`;
   return {
-    ask: wantLow ? 'ข้อใดเป็น <mark>เศษส่วนอย่างต่ำ</mark>' : 'ข้อใด <mark>ไม่ใช่</mark> เศษส่วนอย่างต่ำ',
-    pic: '',
-    opts: shuffle([{ html: frac(n, d), ok: true }, ...others.map(f => ({ html: frac(...f), ok: false }))]),
-    explain,
-    review: `${wantLow ? 'อย่างต่ำ' : 'ยังไม่ใช่อย่างต่ำ'} คือ ${frac(n, d)}`
+    ask: wantLow ? 'ข้อใดเป็น <mark>เศษส่วนอย่างต่ำ</mark>' : 'ข้อใด <mark>ไม่ใช่</mark> เศษส่วนอย่างต่ำ', pic: '',
+    opts: shuffle(list.map((x, i) => ({ html: f(x), ok: i === 0 }))),
+    explain: wantLow ? `${f(r)} ไม่มีจำนวนใดที่มากกว่า 1 หารทั้งบนและล่างได้ลงตัว ข้ออื่นยังหารต่อได้: ${list.slice(1).map(cut).join(' ')}` : `${gcd(...r)} หารทั้ง ${r[0]} และ ${r[1]} ได้ลงตัว: ${walk(...r)}`,
+    review: `${wantLow ? 'อย่างต่ำ' : 'ยังไม่ใช่อย่างต่ำ'} คือ ${f(r)}`
   };
 }
-// N/D → lowest terms (no picture, sometimes improper, often more than one step)
-function qC() {
-  const m = Math.random() < .3 ? lowSet({ improper: true, maxd: 5, maxD: 20, ks: [2, 3, 4] }) : lowSet({ maxd: 7, maxD: 24, ks: [4, 6, 2, 3, 5] });
+function qC(h = 1) {
+  const m = h ? bigSet(4, 9, [6, 8, 9, 10, 12], 84) : bigSet(3, 8, [4, 6, 8, 9], 48);
+  return { ask: `${frac(m.N, m.D)} เขียนเป็นเศษส่วนอย่างต่ำได้เท่าใด`, pic: '', opts: lowOpts(m.N, m.D), explain: `หารทั้งบนและล่างจนหารต่อไม่ได้: ${walk(m.N, m.D)} (หารด้วย ${m.k} ทีเดียวก็ได้)`, review: walk(m.N, m.D) };
+}
+// the biggest number that divides both
+function qD(h = 1) {
+  const m = h ? bigSet(3, 8, [6, 8, 9, 10, 12], 84) : bigSet(2, 7, [4, 6, 8], 40), divs = [2, 3, 4, 5, 6].filter(x => m.k % x === 0 && x < m.k);
   return {
-    ask: `${frac(m.N, m.D)} เขียนเป็นเศษส่วนอย่างต่ำได้เท่าใด`,
-    pic: '',
-    opts: opts([m.n, m.d], lowWrong(m), x => frac(...x)),
-    explain: `หารทั้งบนและล่างจนหารต่อไม่ได้: ${walk(m.N, m.D)}`
-      + (steps(m.N, m.D).length > 2 ? ` (หารด้วย ${m.k} ทีเดียวก็ได้)` : ''),
-    review: `${walk(m.N, m.D)}`
+    ask: told(`หาร ${frac(m.N, m.D)} <b>ครั้งเดียว</b>ให้เป็นเศษส่วนอย่างต่ำเลย ต้องหารทั้งบนและล่างด้วยจำนวนใด`), pic: '',
+    opts: nOpts(m.k, [...shuffle(divs).slice(0, 2), ...shuffle([m.k + 1, m.k + 2, m.k - 1])]),
+    explain: `${m.N} ÷ ${m.k} = ${m.n} และ ${m.D} ÷ ${m.k} = ${m.d} ได้ ${frac(m.n, m.d)} ซึ่งหารต่อไม่ได้แล้ว${divs.length ? ` ถ้าหารด้วย ${divs[0]} ยังหารต่อได้อีก` : ''}`,
+    review: `${frac(m.N, m.D)} ÷ ${m.k} = ${frac(m.n, m.d)}`
   };
 }
-// which number divides both top and bottom
-function qD() {
-  const m = lowSet({ maxd: 7, maxD: 24, ks: [2, 3, 4, 5, 6] }), cd = commonDivs(m.N, m.D);
-  const right = pick(cd);
-  const wrong = shuffle([2, 3, 4, 5, 6, 7, 8, 9].filter(x => !cd.includes(x)));
+// what is left, in lowest terms
+function qE(h = 1) {
+  const m = h ? bigSet(4, 9, [5, 6, 8, 9], 80) : bigSet(3, 8, [3, 4, 5, 6], 40), used = m.D - m.N, t = pick([['มีส้ม', 'ผล', 'กินไป', 'ส้มที่เหลือ'], ['มีสติกเกอร์', 'แผ่น', 'แจกเพื่อนไป', 'สติกเกอร์ที่เหลือ'], ['หนังสือมี', 'หน้า', 'อ่านไปแล้ว', 'หน้าที่ยังไม่ได้อ่าน']]);
+  const u = F6.low([used, m.D]);
   return {
-    ask: `จำนวนใดหารทั้งตัวเศษและตัวส่วนของ ${frac(m.N, m.D)} ได้ลงตัว`,
-    pic: '',
-    opts: opts(right, wrong, num),
-    explain: `${right} หาร ${m.N} ได้ ${m.N / right} และหาร ${m.D} ได้ ${m.D / right} ลงตัวทั้งคู่: ${divEq(m.N, m.D, right)}`,
-    review: `${right} หารทั้ง ${m.N} และ ${m.D} ได้ลงตัว`
+    ask: told(`${t[0]} ${m.D} ${t[1]} ${t[2]} ${used} ${t[1]} <b>${t[3]}</b>คิดเป็นเศษส่วนอย่างต่ำเท่าไรของทั้งหมด`), pic: '',
+    opts: choices([m.n, m.d], [...(2 * m.n === m.d ? [] : [u]), ...F6.steps(m.N, m.D).slice(1, -1).reverse(), [m.N, m.D], [m.n + 1, m.d], [m.n, m.d + 1]], f),
+    explain: `เหลือ ${m.D} − ${used} = ${m.N} ${t[1]} คือ ${walk(m.N, m.D)}`,
+    review: `ทั้งหมด ${m.D} ใช้ไป ${used} เหลือ ${walk(m.N, m.D)}`
   };
 }
+// easy to hard: qA, qC, qB, qD, qE
 
 L.lesson({
   id: 'math-p4/6.5',
   story: STORY,
   play: { render: playHTML, onClick: playClick },
-  quiz: () => shuffle([qA(), qA(), qB(), qB(), qC(), qC(), qD(), qD(), ...shuffle([qA, qB, qC, qD]).slice(0, 2).map(q => q())])
+  quiz: () => round(qA, qC, qB, qD, qE)
 });
 })();
 </script>

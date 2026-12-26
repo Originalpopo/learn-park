@@ -173,6 +173,14 @@ mark { background: linear-gradient(transparent 45%, var(--yellow) 45%); color: i
 .qpic { display: flex; justify-content: center; margin: 18px 0 6px; }
 .opts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-top: 18px; }
 .opts.n2 { grid-template-columns: 1fr 1fr; }
+/* a question told in words, an empty box to fill, and answers that are a whole line of numbers and signs (two per row) */
+.qtext { width: 100%; font-family: var(--body); font-size: clamp(1.1rem, 2.8vw, 1.3rem); line-height: 1.9; text-align: left; }
+.qtext .frac { font-size: 1.2em; vertical-align: middle; }
+.blank { display: inline-block; width: 1em; height: 1em; border: 3px solid var(--orange); border-radius: 6px; vertical-align: middle; }
+.opts:has(.eqs) { grid-template-columns: 1fr 1fr; }
+.eqs { display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .15em .5em; font-family: var(--display); }
+.opts .eqs { font-size: 1.3rem; }
+.opts .num { font-family: var(--display); font-size: 1.4em; line-height: 1; }
 .opts.n3 { grid-template-columns: repeat(3, 1fr); }   /* e.g. the > < = choice in 6.6 */
 .opt {
   min-height: 100px; border-radius: 22px; border: 3px solid var(--line); background: var(--card);
@@ -247,6 +255,7 @@ html.scratching body * { user-select: none; -webkit-user-select: none; -webkit-t
   .play-nav { grid-template-columns: auto 1fr; }
   .play-nav > span { display: none; }
   .opts { grid-template-columns: 1fr 1fr; }
+  .opts .eqs { font-size: 1.05rem; flex-wrap: nowrap; gap: .4em; }
   .opts.n3 { grid-template-columns: repeat(3, 1fr); }
 }
 @media (max-width: 440px) {
